@@ -44,25 +44,20 @@
                     <li><a href="/about">About</a></li>
 
                     <% if (user) { %>
-
-                        <li><a href="/account">My Account</a></li>
-
-                        <% if (user.role==='admin' ) { %>
-                            <li><a href="/admin/dashboard">Admin Dashboard</a></li>
-                            <% } %>
-
-                                <li>
-                                    <form action="/api/auth/logout" method="POST">
-                                        <button type="submit">Log Out</button>
-                                    </form>
-                                </li>
-
-                                <% } else { %>
-
-                                    <li><a href="/register">Register</a></li>
-                                    <li><a href="/login">Login</a></li>
-
-                                    <% } %>
+                        <li>
+                            <a href="<%= user.role === 'admin' ? '/admin/dashboard' : '/dashboard' %>">
+                                Dashboard
+                            </a>
+                        </li>
+                        <li>
+                            <form action="/api/auth/logout" method="POST">
+                                <button type="submit">Log Out</button>
+                            </form>
+                        </li>
+                    <% } else { %>
+                        <li><a href="/register">Register</a></li>
+                        <li><a href="/login">Login</a></li>
+                    <% } %>
                 </ul>
             </nav>
         </div>
