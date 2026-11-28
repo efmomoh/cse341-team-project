@@ -1,6 +1,6 @@
 
 import express from 'express';
-
+import { getMyBookings } from '../controllers/dashboard.js';
 import {
     getAllTrips,
     getTripById
@@ -53,6 +53,9 @@ router.get('/api/trips', getAllTrips);
  *       500:
  *         description: Failed to fetch trip
  */
+
+// Current user's bookings (for dashboard hydration)
+router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
 router.get('/api/trips/:id', getTripById);
 
 // Register account
