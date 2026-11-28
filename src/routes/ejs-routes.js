@@ -1,5 +1,6 @@
 
 import { Router } from "express";
+import { renderUserDashboardPage } from '../controllers/dashboard.js';
 import {
     renderRegisterPage,
     renderLoginPage,
@@ -30,6 +31,9 @@ router.get('/account', requirePageLogin, renderAccountPage);
 
 // Admin dashboard
 router.get('/admin/dashboard', requirePageRole('admin'), renderAdminDashboardPage);
+
+// Standard user dashboard
+router.get('/dashboard', requirePageLogin, renderUserDashboardPage);
 
 
 // Trips listing page.
