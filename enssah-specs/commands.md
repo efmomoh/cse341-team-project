@@ -3,6 +3,7 @@
 2. npm run lint
 3. npm run db:import
 4. npm run dev
+5. npm install dotenv
 
 **Initializes the two required application roles**
 - node --env-file=.env -e "import('./src/scripts/initializeRoles.js').then(m => m.initializeRoles())"
