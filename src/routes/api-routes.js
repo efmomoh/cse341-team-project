@@ -2,25 +2,10 @@ import { Router } from 'express';
 import { getAllBookings, getBookingById } from '../controllers/bookings.js';
 import { scheduleHandler } from '../controllers/schedules.js';
 import { getAllTrips, getTripById } from '../controllers/trips.js';
+import { register, login, logout } from '../controllers/auth.js';
+import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
 
 const router = Router();
-
-import {
-    getAllTrips,
-    getTripById
-} from '../controllers/trips.js';
-import {
-    register,
-    login,
-    logout
-} from '../controllers/auth.js';
-
-import {
-    requireApiLogin,
-    requireApiRole
-} from '../middleware/auth.js';
-
-const router = express.Router();
 
 /**
  * @swagger
