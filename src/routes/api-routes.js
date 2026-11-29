@@ -1,5 +1,9 @@
+import { Router } from 'express';
+import { getAllBookings, getBookingById } from '../controllers/bookings.js';
+import { scheduleHandler } from '../controllers/schedules.js';
+import { getAllTrips, getTripById } from '../controllers/trips.js';
 
-import express from 'express';
+const router = Router();
 
 import {
     getAllTrips,
@@ -42,16 +46,22 @@ router.get('/api/trips', getAllTrips);
  *       - in: path
  *         name: id
  *         required: true
+ *         description: The unique ID of the trip.
  *         schema:
  *           type: string
- *         description: Unique trip identifier
  *     responses:
  *       200:
- *         description: Successfully retrieved trip
+ *         description: Trip retrieved successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Trip'
+ *       400:
+ *         description: Invalid trip ID format.
  *       404:
- *         description: Trip not found
+ *         description: Trip not found.
  *       500:
- *         description: Failed to fetch trip
+ *         description: Internal server error.
  */
 router.get('/api/trips/:id', getTripById);
 
