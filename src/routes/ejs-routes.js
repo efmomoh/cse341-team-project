@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import { renderUserDashboardPage } from '../controllers/dashboard.js';
 import {
@@ -39,7 +38,8 @@ router.get('/dashboard', requirePageLogin, renderUserDashboardPage);
 // Trips listing page.
 router.get("/trips", renderTripsListPage);
 
-// Trip details page.
-router.get("/trips/:id", renderTripDetailsPage);
+// Trips listing and details pages
+router.get('/trips', renderTripsListPage);
+router.get('/trips/:id', renderTripDetailsPage);
 
 export default router;

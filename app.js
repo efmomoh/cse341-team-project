@@ -9,6 +9,7 @@ import {
 } from './src/middleware/auth.js';
 import routes from './src/routes/router.js';
 
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = Path.dirname(__filename);
 
@@ -75,11 +76,12 @@ app.use((req, res, next) => {
 // // Centralized error handler - renders the appropriate error page.
 app.use((err, req, res, next) => {
 
-    const requestedStatus = Number(err.statusCode || err.status);
+    // Accept only valid HTTP error status codes.
+    const status = Number(err.statusCode || err.status) || 500;
 
-     // Accept only valid HTTP error status codes.
-    const status = err.status || 500;
-    const template = status === 404 ? '404' : '500';
+    // Select the appropriate error template.
+    const template = status === 404 ? '404' : status === 403 ? '403' : '500';
+
     const context = {
         title: status === 404 ? 'Page Not Found' : 'Server Error',
         error: err.message,

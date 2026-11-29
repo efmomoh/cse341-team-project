@@ -2,6 +2,7 @@
 	"name": "kizuna-rail-byui-demo",
 	"dependencies": {
 		"bcrypt": "^6.0.0",
+		"dotenv": "^18.0.10",
 		"ejs": "^6.0.1",
 		"express": "^5.1.0",
 		"express-session": "^1.19.0",
@@ -16,7 +17,8 @@
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"lint": "eslint .",
-		"lint:fix": "eslint . --fix"
+		"lint:fix": "eslint . --fix",
+		"swagger": "node swagger.js"
 	},
 	"type": "module",
 	"version": "1.0.0",
@@ -25,6 +27,7 @@
 		"mongodb-memory-server": "^11.2.0",
 		"nodemon": "^3.1.10",
 		"supertest": "^7.2.2",
+		"swagger-jsdoc": "^6.3.0",
 		"vitest": "^4.1.10",
 		"ws": "^8.18.3"
 	}

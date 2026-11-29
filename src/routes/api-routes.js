@@ -1,62 +1,58 @@
-
-import express from 'express';
+import { Router } from 'express';
+import { getAllBookings, getBookingById } from '../controllers/bookings.js';
+import { scheduleHandler } from '../controllers/schedules.js';
 import { getMyBookings } from '../controllers/dashboard.js';
-import {
-    getAllTrips,
-    getTripById
-} from '../controllers/trips.js';
-import {
-    register,
-    login,
-    logout
-} from '../controllers/auth.js';
+import { getAllTrips, getTripById } from '../controllers/trips.js';
+import { register, login, logout } from '../controllers/auth.js';
+import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
 
-import {
-    requireApiLogin,
-    requireApiRole
-} from '../middleware/auth.js';
-
-const router = express.Router();
+const router = Router();
 
 /**
- * @swagger
- * /api/trips:
- *   get:
- *     summary: Get all railway trips
- *     tags: [Trips]
- *     responses:
- *       200:
- *         description: Successfully retrieved all trips
- *       500:
- *         description: Failed to fetch trips
+- @swagger
+- /api/trips:
+-   get:
+-     summary: Get all railway trips
+-     tags: [Trips]
+-     responses:
+-       200:
+-         description: Successfully retrieved all trips
+-       500:
+-         description: Failed to fetch trips
  */
 router.get('/api/trips', getAllTrips);
 
 /**
- * @swagger
- * /api/trips/{id}:
- *   get:
- *     summary: Get a railway trip by ID
- *     tags: [Trips]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: Unique trip identifier
- *     responses:
- *       200:
- *         description: Successfully retrieved trip
- *       404:
- *         description: Trip not found
- *       500:
- *         description: Failed to fetch trip
+- @swagger
+- /api/trips/{id}:
+-   get:
+-     summary: Get a railway trip by ID
+-     tags: [Trips]
+-     parameters:
+-       - in: path
+-         name: id
+-         required: true
+-         description: The unique ID of the trip.
+-         schema:
+-           type: string
+-     responses:
+-       200:
+-         description: Trip retrieved successfully.
+-         content:
+-           application/json:
+-             schema:
+-               $ref: '#/components/schemas/Trip'
+-       400:
+-         description: Invalid trip ID format.
+-       404:
+-         description: Trip not found.
+-       500:
+-         description: Internal server error.
  */
+router.get('/api/trips/:id', getTripById);
 
 // Current user's bookings (for dashboard hydration)
 router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
-router.get('/api/trips/:id', getTripById);
 
 // Register account
 router.post('/api/auth/register', register);
@@ -73,7 +69,6 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
         message: 'Administrator access granted.',
         user: req.user
     });
-}
-);
+});
 
 export default router;
