@@ -1,11 +1,10 @@
-import { Router } from "express";
+import { Router } from 'express';
 import {
     renderRegisterPage,
     renderLoginPage,
     renderAccountPage,
     renderAdminDashboardPage
 } from '../controllers/auth.js';
-
 import {
     requirePageLogin,
     requirePageRole
@@ -13,10 +12,15 @@ import {
 import {
     renderTripsListPage,
     renderTripDetailsPage
-} from "../controllers/trips.js";
+} from '../controllers/trips.js';
+import {
+    bookingPage,
+    bookingsAdminPage,
+    confirmationPage,
+    processBookingRequest
+} from '../controllers/bookings.js';
 
 const router = Router();
-
 
 // Registration page
 router.get('/register', renderRegisterPage);
@@ -30,9 +34,13 @@ router.get('/account', requirePageLogin, renderAccountPage);
 // Admin dashboard
 router.get('/admin/dashboard', requirePageRole('admin'), renderAdminDashboardPage);
 
+// Booking workflow pages (Week 3 - Feature Set 3)
+router.get('/trips/booking/:scheduleId', bookingPage);
+router.post('/trips/book', processBookingRequest);
+router.get('/trips/confirmation/:confirmationId', confirmationPage);
 
-// Trips listing page.
-router.get("/trips", renderTripsListPage);
+// Bookings Admin page (hydrated client-side via /api/bookings)
+router.get('/bookings-admin', bookingsAdminPage);
 
 // Trips listing and details pages
 router.get('/trips', renderTripsListPage);

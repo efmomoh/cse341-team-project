@@ -50,6 +50,23 @@ router.get('/api/trips', getAllTrips);
  */
 router.get('/api/trips/:id', getTripById);
 
+/**
+ * @swagger
+ * /api/bookings:
+ *   get:
+ *     summary: Retrieve all bookings
+ *     description: Returns a list of all scenic railway bookings sorted by creation date (newest first).
+ *     tags:
+ *       - Bookings
+ *     responses:
+ *       200:
+ *         description: A JSON array of booking objects
+ *       500:
+ *         description: Server error while fetching bookings
+ */
+router.get('/api/bookings', getAllBookings);
+router.get('/api/bookings/:id', getBookingById);
+
 // Register account
 router.post('/api/auth/register', register);
 
@@ -65,7 +82,6 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
         message: 'Administrator access granted.',
         user: req.user
     });
-}
-);
+});
 
 export default router;
