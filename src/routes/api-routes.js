@@ -52,12 +52,40 @@ router.get('/api/trips/:id', getTripById);
 
 /**
  * @swagger
+ * /api/trips/{id}/schedules:
+ *   get:
+ *     summary: Get schedules for a trip (optionally filtered by month)
+ *     tags: [Schedules]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The unique ID of the trip.
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: month
+ *         required: false
+ *         description: Optional month number (1-12) to filter schedules.
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Schedules retrieved successfully.
+ *       400:
+ *         description: Invalid trip ID or month format.
+ *       500:
+ *         description: Internal server error.
+ */
+router.get('/api/trips/:id/schedules', scheduleHandler);
+
+/**
+ * @swagger
  * /api/bookings:
  *   get:
  *     summary: Retrieve all bookings
  *     description: Returns a list of all scenic railway bookings sorted by creation date (newest first).
- *     tags:
- *       - Bookings
+ *     tags: [Bookings]
  *     responses:
  *       200:
  *         description: A JSON array of booking objects
