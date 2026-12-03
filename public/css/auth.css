@@ -281,19 +281,19 @@
     margin-top: 1rem;
 }
 
-.booking-card {
+.dashboard-bookings .booking-card {
     padding: 1.25rem;
     background: var(--clr-surface-alt);
     border: 1px solid var(--clr-border-light);
     border-radius: 12px;
 }
 
-.booking-card h3 {
+.dashboard-bookings .booking-card h3 {
     color: var(--clr-text-primary);
     margin-bottom: 0.5rem;
 }
 
-.booking-card p {
+.dashboard-bookings .booking-card p {
     color: var(--clr-text-secondary);
     margin-bottom: 0.35rem;
 }

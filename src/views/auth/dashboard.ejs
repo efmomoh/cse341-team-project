@@ -8,10 +8,12 @@
             <p>View your Kizuna Rail bookings and quick links below.</p>
         </div>
 
-        <nav class="dashboard-links" aria-label="Admin navigation">
-            <a href="/bookings-admin" class="auth-button">Booking Admin</a>
-            <a href="/admin/users" class="auth-button">User Admin</a>
-        </nav>
+        <% if (user && user.role === 'admin') { %>
+            <nav class="dashboard-links" aria-label="Admin navigation">
+                <a href="/bookings-admin" class="auth-button">Booking Admin</a>
+                <a href="/admin/users" class="auth-button">User Admin</a>
+            </nav>
+        <% } %>
 
         <section class="dashboard-bookings" aria-labelledby="bookings-heading">
             <h2 id="bookings-heading">Your Bookings</h2>

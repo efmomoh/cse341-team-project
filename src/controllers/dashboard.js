@@ -1,7 +1,5 @@
 // src/controllers/dashboard.js
-import Booking from '../models/schemas/bookings.js';
-
-const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+import { findBookingsByEmail } from '../models/bookings.js';
 
 // Render the standard user dashboard page
 export function renderUserDashboardPage(req, res) {
@@ -22,13 +20,7 @@ export async function getMyBookings(req, res) {
             });
         }
 
-        const emailPattern = new RegExp(`^${escapeRegex(userEmail)}$`, 'i');
-
-        const bookings = await Booking.find({
-            'passengers.email': emailPattern
-        })
-            .sort({ createdAt: -1 })
-            .lean();
+        const bookings = await findBookingsByEmail(userEmail);
 
         return res.status(200).json({ bookings });
     } catch (error) {
