@@ -17,3 +17,4 @@
 
 @import 'layout/all-layouts.css' layer(layout);
 @import 'auth.css';
+@import 'admin-page.css' layer(utilities);
