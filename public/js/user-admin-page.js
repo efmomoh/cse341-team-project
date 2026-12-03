@@ -9,7 +9,7 @@ const messageContainer = document.querySelector("#message-container");
 
 const allUsersMap = new Map();
 
-populatePage(allUsersMap,userCardContainer,userTemplate);
+populatePage(allUsersMap,userCardContainer,userTemplate,message,messageContainer);
 
 document.querySelector(".clear-message").addEventListener('click', () => {
    clearMessage(message,messageContainer);
@@ -42,7 +42,7 @@ userCardContainer.addEventListener('click', async(event) => {
         const confirmDelete = confirm("Are you sure you want to delete this user?");
         if(confirmDelete){
               await deleteUser(userId,message,messageContainer,allUsersMap);
-             message.textContent = "User deleted successfully";
+
             if(allUsersMap.size === 0){
                 message.textContent = "No users found";
                 messageContainer.classList.add('show');
@@ -61,7 +61,7 @@ init();
 
 
 // fn's
-async function populatePage(allUsers,userCardContainer,userTemplate){
+async function populatePage(allUsers,userCardContainer,userTemplate,message,messageContainer){
 try {
     const getUserRoute = '/api/users/';
     const response = await fetchData(getUserRoute, 'GET');
@@ -143,12 +143,12 @@ function renderData(allUsers,userCardContainer,userTemplate){
     const fragment = document.createDocumentFragment();
     for(const user of allUsers.values()){
         const userCard = userTemplate.content.cloneNode(true);
-        userCard.querySelector('.user-card').dataset.userid = user._id? user._id : "N/A";
-        userCard.querySelector('.user-id').textContent = user._id? user._id : "N/A";
-        userCard.querySelector('.user-name').textContent = user.name? user.name : "N/A";
-        userCard.querySelector('.user-username').textContent = user.username? user.username : "N/A";
-        userCard.querySelector('.user-email').textContent = user.email? user.email : "N/A";
-        userCard.querySelector('.user-role').textContent = user.role?.name ? user.role.name : "N/A";
+        userCard.querySelector('.user-card').dataset.userid = user._id? user._id : '';
+        userCard.querySelector('.user-id').textContent = user._id? user._id : '';
+        userCard.querySelector('.user-name').textContent = user.name? user.name :'';
+        userCard.querySelector('.user-username').textContent = user.username? user.username : '';
+        userCard.querySelector('.user-email').textContent = user.email? user.email : '';
+        userCard.querySelector('.user-role').textContent = user.role?.name ? user.role.name : '';
         fragment.appendChild(userCard);
     };
     userCardContainer.replaceChildren(fragment);
@@ -174,7 +174,13 @@ async function deleteUser(userId,message,messageContainer,allUsers){
     }
     else if(response.status === 404){
         message.textContent = response.data.message || "User not found";
+    }else if(response.status === 500){
+    message.textContent = response.data.message || "Internal server error";
     }
+    else{
+        message.textContent = response.data.message || "An error occurred";
+    }
+    messageContainer.classList.add("show");
 }
 
 function showEditor(userCard,user,editTemplate,allUsersMap,userCardContainer,userTemplate,messageContainer,message){
@@ -186,9 +192,9 @@ function showEditor(userCard,user,editTemplate,allUsersMap,userCardContainer,use
  form.querySelector('#username').value = user.username || "N/A";
  form.querySelector('#email').value = user.email || "N/A";
 
- form.addEventListener('submit', (event) => saveUser(event,user._id,allUsersMap,userCardContainer,userTemplate,message,messageContainer));
+ form.addEventListener('submit', (event) => saveUser(event,user._id,allUsersMap,userCardContainer,userTemplate,messageContainer,message));
  userCard.replaceWith(editor);
- form.name.focus();
+ form.querySelector('#name').focus();
 }
 
 
