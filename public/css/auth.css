@@ -241,6 +241,64 @@
 }
 
 /* =========================================
+   USER DASHBOARD
+========================================= */
+
+.dashboard-card {
+    max-width: 650px;
+}
+
+.dashboard-links {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+}
+
+.dashboard-links .auth-button {
+    flex: 1 1 200px;
+    width: auto;
+}
+
+.dashboard-bookings {
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--clr-border-light);
+    text-align: left;
+}
+
+.dashboard-bookings h2 {
+    color: var(--clr-text-primary);
+    margin-bottom: 0.75rem;
+}
+
+#bookings-status {
+    color: var(--clr-text-secondary);
+}
+
+.bookings-list {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.dashboard-bookings .booking-card {
+    padding: 1.25rem;
+    background: var(--clr-surface-alt);
+    border: 1px solid var(--clr-border-light);
+    border-radius: 12px;
+}
+
+.dashboard-bookings .booking-card h3 {
+    color: var(--clr-text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.dashboard-bookings .booking-card p {
+    color: var(--clr-text-secondary);
+    margin-bottom: 0.35rem;
+}
+
+/* =========================================
    RESPONSIVE DESIGN
 ========================================= */
 

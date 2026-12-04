@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { renderUserDashboardPage } from '../controllers/dashboard.js';
 import {
     renderRegisterPage,
     renderLoginPage,
@@ -33,6 +34,9 @@ router.get('/account', requirePageLogin, renderAccountPage);
 
 // Admin dashboard
 router.get('/admin/dashboard', requirePageRole('admin'), renderAdminDashboardPage);
+
+// Standard user dashboard
+router.get('/dashboard', requirePageLogin, renderUserDashboardPage);
 
 // Booking workflow pages (Week 3 - Feature Set 3)
 router.get('/trips/booking/:scheduleId', bookingPage);

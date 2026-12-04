@@ -1,0 +1,30 @@
+<!-- Standard user dashboard with dynamically hydrated bookings and admin links -->
+<%- include('../partials/header') %>
+
+<main class="auth-page dashboard-page">
+    <section class="auth-card dashboard-card">
+        <div class="auth-heading">
+            <h1>Welcome, <%= user.name %>!</h1>
+            <p>View your Kizuna Rail bookings and quick links below.</p>
+        </div>
+
+        <% if (user && user.role === 'admin') { %>
+            <nav class="dashboard-links" aria-label="Admin navigation">
+                <a href="/bookings-admin" class="auth-button">Booking Admin</a>
+                <a href="/admin/users" class="auth-button">User Admin</a>
+            </nav>
+        <% } %>
+
+        <section class="dashboard-bookings" aria-labelledby="bookings-heading">
+            <h2 id="bookings-heading">Your Bookings</h2>
+            <p id="bookings-status" role="status" aria-live="polite">
+                Loading your bookings...
+            </p>
+            <div id="bookings-list" class="bookings-list"></div>
+        </section>
+    </section>
+</main>
+
+<script src="/js/dashboard.js" defer></script>
+
+<%- include('../partials/footer') %>
