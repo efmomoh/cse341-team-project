@@ -13,7 +13,7 @@ const userAdminPageHandler = (req,res) => {
     return res.render('auth/user-admin-page', {title: "Admin page"});
  } catch (error) {
     console.error("An error occured",error)
-    res.render("errors/500", {title: "Failed to load"})
+    return res.render("errors/500", {title: "Failed to load"})
  }
 };
 
@@ -96,6 +96,9 @@ const getAllUsersHandler = async(req,res)=> {
         const user = await getUserById(req.session.user.id);
         if(!user) return res.status(404).json({message: "User not found"});
         return res.status(200).json(user);
+     }
+     else{
+      return res.status(403).json({message: "Unauthorized access"});
      }
    } catch (error) {
     console.log("An error occured",error);
