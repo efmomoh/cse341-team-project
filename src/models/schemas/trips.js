@@ -103,6 +103,12 @@ const tripSchema = new mongoose.Schema(
     }
 );
 
+// Enable keyword searches across trip names and descriptions
+tripSchema.index({
+    name: 'text',
+    description: 'text'
+});
+
 const Trip = mongoose.model('Trip', tripSchema);
 
 export default Trip;

@@ -9,8 +9,13 @@ const hookTripsCatalog = () => {
 
     const previousButton = document.getElementById("trips-previous");
     const nextButton = document.getElementById("trips-next");
-
     const pageInfo = document.getElementById("trips-page-info");
+
+    const searchForm = document.getElementById("trip-search-form");
+    const searchInput = document.getElementById("trip-search");
+    const regionFilter = document.getElementById("region-filter");
+    const seasonFilter = document.getElementById("season-filter");
+    const clearButton = document.getElementById("clear-trip-filters");
 
     if (!listEl || !templateEl) {
         return;
@@ -45,17 +50,14 @@ const hookTripsCatalog = () => {
             card.querySelector('[data-field="description"]').textContent = trip.description || "";
 
             // Best travel season
-            const seasonEl =
-                card.querySelector('[data-field="bestSeason"]');
+            const seasonEl = card.querySelector('[data-field="bestSeason"]');
 
             const season = trip.bestSeason || "";
 
             seasonEl.textContent = season ? `Best in ${season}` : "Season unavailable";
 
             if (season) {
-                seasonEl.classList.add(
-                    `season-${season.toLowerCase()}`
-                );
+                seasonEl.classList.add(`season-${season.toLowerCase()}`);
             }
 
             // Trip highlights
@@ -117,6 +119,7 @@ const hookTripsCatalog = () => {
 
         updatePagination();
 
+        // Build API query parameters
         const params = new URLSearchParams({
             page: String(currentPage),
             limit: String(pageSize),
@@ -124,18 +127,39 @@ const hookTripsCatalog = () => {
             order: "asc"
         });
 
+        // Add keyword search
+        const searchText = searchInput?.value.trim();
+
+        if (searchText) {
+            params.set("q", searchText);
+        }
+
+        // Add region filter
+        const region = regionFilter?.value;
+
+        if (region) {
+            params.set("region", region);
+        }
+
+        // Add season filter
+        const season = seasonFilter?.value;
+
+        if (season) {
+            params.set("season", season);
+        }
+
         try {
+            // Fetch trips from the API with the constructed query parameters
             const response = await fetch(`/api/trips?${params.toString()}`);
 
             if (!response.ok) {
                 throw new Error(`Failed to load trips: ${response.status}`);
             }
 
+            // Parse the JSON response and validate its structure
             const result = await response.json();
 
-            if (
-                !Array.isArray(result.data) ||
-                !result.pagination
+            if (!Array.isArray(result.data) || !result.pagination
             ) {
                 throw new Error("Invalid trips response.");
             }
@@ -171,6 +195,45 @@ const hookTripsCatalog = () => {
             updatePagination();
         }
     };
+
+    // Search form submission
+    searchForm?.addEventListener("submit", event => {
+        event.preventDefault();
+
+        currentPage = 1;
+        loadTrips();
+    });
+
+    // Apply region filter
+    regionFilter?.addEventListener("change", () => {
+        currentPage = 1;
+        loadTrips();
+    });
+
+    // Apply season filter
+    seasonFilter?.addEventListener("change", () => {
+        currentPage = 1;
+        loadTrips();
+    });
+
+    // Clear all filters
+    clearButton?.addEventListener("click", () => {
+        currentPage = 1;
+
+        if (searchInput) {
+            searchInput.value = "";
+        }
+
+        if (regionFilter) {
+            regionFilter.value = "";
+        }
+
+        if (seasonFilter) {
+            seasonFilter.value = "";
+        }
+
+        loadTrips();
+    });
 
     // Previous page
     previousButton?.addEventListener("click", () => {
