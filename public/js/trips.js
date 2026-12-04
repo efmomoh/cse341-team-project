@@ -1,5 +1,5 @@
 
-const hookTripsCatalog = async () => {
+const hookTripsCatalog = () => {
     const listEl = document.getElementById("trips-list");
     const templateEl = document.getElementById("trip-card-template");
 
@@ -7,183 +7,190 @@ const hookTripsCatalog = async () => {
     const errorEl = document.getElementById("trips-error");
     const emptyEl = document.getElementById("trips-empty");
 
-    const regionSelect = document.getElementById("region-filter");
-    const seasonSelect = document.getElementById("season-filter");
+    const previousButton = document.getElementById("trips-previous");
+    const nextButton = document.getElementById("trips-next");
 
-    // Only execute on the trips listing page.
+    const pageInfo = document.getElementById("trips-page-info");
+
     if (!listEl || !templateEl) {
         return;
     }
 
-    try {
-        // Request trips from the API.
-        const response = await fetch("/api/trips");
+    // Pagination variables
+    const pageSize = 10;
 
-        if (!response.ok) {
-            throw new Error(
-                `Failed to load trips: ${response.status}`
-            );
-        }
+    let currentPage = 1;
+    let totalPages = 0;
+    let isLoading = false;
 
-        const trips = await response.json();
+    // Render trips
+    const renderTrips = (trips) => {
+        const fragment = document.createDocumentFragment();
 
-        if (!Array.isArray(trips)) {
-            throw new Error("Invalid trips response.");
-        }
+        trips.forEach(trip => {
+            const card = templateEl.content.cloneNode(true);
 
-        // Populate region and season filters.
-        const regions = [
-            ...new Set(trips.map(trip => trip.region).filter(Boolean))
-        ].sort();
+            card.querySelector('[data-field="name"]').textContent = trip.name || "";
 
-        const seasons = [
-            ...new Set(trips.map(trip => trip.bestSeason).filter(Boolean))
-        ].sort();
+            card.querySelector('[data-field="region"]').textContent = trip.region || "";
 
-        regions.forEach(region => {
-            const option = document.createElement("option");
+            card.querySelector('[data-field="startStation"]').textContent = trip.startStation || "";
 
-            option.value = region;
-            option.textContent =
-                region.charAt(0).toUpperCase() + region.slice(1);
+            card.querySelector('[data-field="endStation"]').textContent = trip.endStation || "";
 
-            regionSelect?.appendChild(option);
-        });
+            card.querySelector('[data-field="duration"]').textContent = trip.duration || "";
 
-        seasons.forEach(season => {
-            const option = document.createElement("option");
+            card.querySelector('[data-field="distance"]').textContent = trip.distance ?? "";
 
-            option.value = season;
-            option.textContent =
-                season.charAt(0).toUpperCase() + season.slice(1);
+            card.querySelector('[data-field="description"]').textContent = trip.description || "";
 
-            seasonSelect?.appendChild(option);
-        });
+            // Best travel season
+            const seasonEl =
+                card.querySelector('[data-field="bestSeason"]');
 
-        // Render trips based on selected filters.
-        const renderTrips = () => {
-            const selectedRegion = regionSelect?.value || "all";
-            const selectedSeason = seasonSelect?.value || "all";
+            const season = trip.bestSeason || "";
 
-            const filteredTrips = trips.filter(trip => {
+            seasonEl.textContent = season ? `Best in ${season}` : "Season unavailable";
 
-                const matchesRegion =
-                    selectedRegion === "all" ||
-                    trip.region === selectedRegion;
-
-                const matchesSeason =
-                    selectedSeason === "all" ||
-                    trip.bestSeason === selectedSeason;
-
-                return matchesRegion && matchesSeason;
-            });
-
-            const fragment = document.createDocumentFragment();
-
-            filteredTrips.forEach(trip => {
-
-                // Clone the EJS card template.
-                const card = templateEl.content.cloneNode(true);
-
-                // Populate basic trip information.
-                card.querySelector('[data-field="name"]').textContent =
-                    trip.name || "";
-
-                card.querySelector('[data-field="region"]').textContent =
-                    trip.region || "";
-
-                card.querySelector('[data-field="startStation"]').textContent =
-                    trip.startStation || "";
-
-                card.querySelector('[data-field="endStation"]').textContent =
-                    trip.endStation || "";
-
-                card.querySelector('[data-field="duration"]').textContent =
-                    trip.duration || "";
-
-                card.querySelector('[data-field="distance"]').textContent =
-                    trip.distance ?? "";
-
-                card.querySelector('[data-field="description"]').textContent =
-                    trip.description || "";
-
-                // Populate best season.
-                const seasonEl =
-                    card.querySelector('[data-field="bestSeason"]');
-
-                const season = trip.bestSeason || "";
-
-                seasonEl.textContent = season
-                    ? `Best in ${season}`
-                    : "Season unavailable";
-
-                if (season) {
-                    seasonEl.classList.add(
-                        `season-${season.toLowerCase()}`
-                    );
-                }
-
-                // Populate trip highlights.
-                const highlightsEl =
-                    card.querySelector('[data-field="highlights"]');
-
-                (trip.highlights || []).forEach(highlight => {
-
-                    const tag = document.createElement("span");
-
-                    tag.className = "highlight-tag";
-                    tag.textContent = highlight;
-
-                    highlightsEl.appendChild(tag);
-                });
-
-                // Create trip details link.
-                const detailsLink =
-                    card.querySelector('[data-field="details-link"]');
-
-                detailsLink.href =
-                    `/trips/${encodeURIComponent(trip.id)}`;
-
-                fragment.appendChild(card);
-            });
-
-            // Replace existing cards.
-            listEl.replaceChildren(fragment);
-
-            // Display empty state when no trips match.
-            if (emptyEl) {
-                emptyEl.hidden = filteredTrips.length > 0;
+            if (season) {
+                seasonEl.classList.add(
+                    `season-${season.toLowerCase()}`
+                );
             }
-        };
 
-        // Listen for filter changes.
-        regionSelect?.addEventListener("change", renderTrips);
-        seasonSelect?.addEventListener("change", renderTrips);
+            // Trip highlights
+            const highlightsEl = card.querySelector('[data-field="highlights"]');
 
-        // Initially display all trips.
-        renderTrips();
+            (trip.highlights || []).forEach(highlight => {
+                const tag = document.createElement("span");
 
-        // Hide loading message.
-        if (loadingEl) {
-            loadingEl.hidden = true;
+                tag.className = "highlight-tag";
+                tag.textContent = highlight;
+
+                highlightsEl.appendChild(tag);
+            });
+
+            // Trip details link
+            const detailsLink = card.querySelector('[data-field="details-link"]');
+
+            detailsLink.href = `/trips/${encodeURIComponent(trip.id)}`;
+
+            fragment.appendChild(card);
+        });
+
+        listEl.replaceChildren(fragment);
+
+        if (emptyEl) {
+            emptyEl.hidden = trips.length > 0;
+        }
+    };
+
+    // Update pagination controls
+    const updatePagination = () => {
+        if (pageInfo) {
+            pageInfo.textContent = totalPages === 0 ? "No trips available" : `Page ${currentPage} of ${totalPages}`;
         }
 
-    } catch (error) {
+        if (previousButton) {
+            previousButton.disabled = isLoading || currentPage <= 1;
+        }
 
-        console.error("Error loading trips:", error);
+        if (nextButton) {
+            nextButton.disabled = isLoading || currentPage >= totalPages;
+        }
+    };
+
+    // Fetch trips from the API
+    const loadTrips = async () => {
+        const previousPage = currentPage;
+
+        isLoading = true;
 
         if (loadingEl) {
-            loadingEl.hidden = true;
+            loadingEl.hidden = false;
         }
 
         if (errorEl) {
-            errorEl.hidden = false;
-
-            errorEl.textContent =
-                "Unable to load trips right now. Please try again later.";
+            errorEl.hidden = true;
+            errorEl.textContent = "";
         }
-    }
+
+        updatePagination();
+
+        const params = new URLSearchParams({
+            page: String(currentPage),
+            limit: String(pageSize),
+            sort: "name",
+            order: "asc"
+        });
+
+        try {
+            const response = await fetch(`/api/trips?${params.toString()}`);
+
+            if (!response.ok) {
+                throw new Error(`Failed to load trips: ${response.status}`);
+            }
+
+            const result = await response.json();
+
+            if (
+                !Array.isArray(result.data) ||
+                !result.pagination
+            ) {
+                throw new Error("Invalid trips response.");
+            }
+
+            currentPage = result.pagination.page;
+            totalPages = result.pagination.totalPages;
+
+            renderTrips(result.data);
+
+        } catch (error) {
+            console.error("Error loading trips:", error);
+
+            currentPage = previousPage;
+
+            if (errorEl) {
+                errorEl.hidden = false;
+                errorEl.textContent = "Unable to load trips. Please try again later.";
+            }
+
+            if (emptyEl) {
+                emptyEl.hidden = true;
+            }
+
+            listEl.replaceChildren();
+
+        } finally {
+            isLoading = false;
+
+            if (loadingEl) {
+                loadingEl.hidden = true;
+            }
+
+            updatePagination();
+        }
+    };
+
+    // Previous page
+    previousButton?.addEventListener("click", () => {
+        if (!isLoading && currentPage > 1) {
+            currentPage -= 1;
+            loadTrips();
+        }
+    });
+
+    // Next page
+    nextButton?.addEventListener("click", () => {
+        if (!isLoading && currentPage < totalPages) {
+            currentPage += 1;
+            loadTrips();
+        }
+    });
+
+    // Load the first page
+    loadTrips();
 };
 
-// Initialize trips catalog after page loads.
+// Initialize trips catalog
 document.addEventListener("DOMContentLoaded", hookTripsCatalog);
