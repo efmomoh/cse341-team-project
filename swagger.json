@@ -14,16 +14,71 @@
   "paths": {
     "/api/trips": {
       "get": {
-        "summary": "Get all railway trips",
+        "summary": "Get paginated railway trips",
+        "description": "Returns trips in paginated result sets.",
         "tags": [
           "Trips"
         ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "region",
+                "bestSeason",
+                "createdAt"
+              ],
+              "default": "name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "asc"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Successfully retrieved all trips"
+            "description": "Paginated list of railway trips."
+          },
+          "400": {
+            "description": "Invalid pagination or sorting parameters."
           },
           "500": {
-            "description": "Failed to fetch trips"
+            "description": "Failed to retrieve trips."
           }
         }
       }
@@ -47,14 +102,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Trip retrieved successfully.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Trip"
-                }
-              }
-            }
+            "description": "Trip retrieved successfully."
           },
           "400": {
             "description": "Invalid trip ID format."
@@ -90,7 +138,9 @@
             "required": false,
             "description": "Optional month number (1-12) to filter schedules.",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
             }
           }
         ],
@@ -116,10 +166,10 @@
         ],
         "responses": {
           "200": {
-            "description": "A JSON array of booking objects"
+            "description": "A JSON array of booking objects."
           },
           "500": {
-            "description": "Server error while fetching bookings"
+            "description": "Server error while fetching bookings."
           }
         }
       }
@@ -127,19 +177,19 @@
     "/api/bookings/mine": {
       "get": {
         "summary": "Retrieve bookings for the logged-in user",
-        "description": "Returns all bookings where a passenger email matches the authenticated user's session email.",
+        "description": "Returns bookings belonging to the authenticated user.",
         "tags": [
           "Bookings"
         ],
         "responses": {
           "200": {
-            "description": "A JSON array of the authenticated user's booking objects"
+            "description": "A JSON array of the authenticated user's booking objects."
           },
           "401": {
-            "description": "Unauthorized - user must be logged in"
+            "description": "Unauthorized - user must be logged in."
           },
           "500": {
-            "description": "Server error while fetching user bookings"
+            "description": "Server error while fetching user bookings."
           }
         }
       }
@@ -163,13 +213,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Booking retrieved successfully"
+            "description": "Booking retrieved successfully."
           },
           "404": {
-            "description": "Booking not found"
+            "description": "Booking not found."
           },
           "500": {
-            "description": "Server error while fetching booking"
+            "description": "Server error while fetching booking."
           }
         }
       }
