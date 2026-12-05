@@ -1,10 +1,15 @@
 import { Router } from 'express';
+import swaggerUi from 'swagger-ui-express';
+import swaggerDocument from '../../swagger.json' with { type: 'json' };
 import ejsRoutes from './ejs-routes.js';
 import apiRoutes from './api-routes.js';
 import { trainsPage } from './trains.js';
 import { homePage, aboutPage, testErrorPage } from './index.js';
 
 const router = Router();
+
+// Swagger API documentation
+router.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // Home page
 router.get('/', homePage);
