@@ -5,6 +5,7 @@ import { scheduleHandler } from '../controllers/schedules.js';
 import { getAllTrips, getTripById } from '../controllers/trips.js';
 import { register, login, logout } from '../controllers/auth.js';
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
+import { getAllTrains } from '../controllers/trains.js';
 
 const router = Router();
 
@@ -151,5 +152,140 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
         user: req.user
     });
 });
+
+/**
+ * @swagger
+ * /api/trains:
+ *   get:
+ *     summary: Retrieve paginated, searchable, filterable, and sortable railway trains
+ *     description: Returns a paginated list of trains supporting keyword search, powerSource and type filtering, and custom sorting, along with pagination and filter metadata.
+ *     tags:
+ *       - Trains
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: Page number to retrieve (positive integer, defaults to 1).
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Number of trains per page (integer between 1 and 50, defaults to 10).
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
+ *       - in: query
+ *         name: search
+ *         required: false
+ *         description: Case-insensitive keyword search across train name, operator, description, bestFor, and type (max 100 characters).
+ *         schema:
+ *           type: string
+ *           maxLength: 100
+ *       - in: query
+ *         name: powerSource
+ *         required: false
+ *         description: Filter trains by power source (case-insensitive).
+ *         schema:
+ *           type: string
+ *           enum: [electric, diesel, steam]
+ *       - in: query
+ *         name: type
+ *         required: false
+ *         description: Filter trains by exact train type (case-insensitive, e.g., Limited Express).
+ *         schema:
+ *           type: string
+ *           maxLength: 60
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: Sort order for matching trains.
+ *         schema:
+ *           type: string
+ *           enum: [name_asc, name_desc, speed_desc, speed_asc, capacity_desc, capacity_asc]
+ *           default: name_asc
+ *     responses:
+ *       200:
+ *         description: Paginated trains, pagination metadata, and applied filters retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 trains:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                         example: series-e353
+ *                       name:
+ *                         type: string
+ *                         example: Series E353 Limited Express
+ *                       operator:
+ *                         type: string
+ *                         example: JR East
+ *                       type:
+ *                         type: string
+ *                         example: Limited Express
+ *                       maxSpeedKmh:
+ *                         type: number
+ *                         example: 130
+ *                       capacity:
+ *                         type: number
+ *                         example: 674
+ *                       powerSource:
+ *                         type: string
+ *                         example: Electric
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 10
+ *                     totalItems:
+ *                       type: integer
+ *                       example: 4
+ *                     totalPages:
+ *                       type: integer
+ *                       example: 1
+ *                     hasNextPage:
+ *                       type: boolean
+ *                       example: false
+ *                     hasPrevPage:
+ *                       type: boolean
+ *                       example: false
+ *                 filters:
+ *                   type: object
+ *                   properties:
+ *                     search:
+ *                       type: string
+ *                       nullable: true
+ *                       example: express
+ *                     powerSource:
+ *                       type: string
+ *                       nullable: true
+ *                       example: electric
+ *                     type:
+ *                       type: string
+ *                       nullable: true
+ *                       example: Limited Express
+ *                     sort:
+ *                       type: string
+ *                       example: name_asc
+ *       400:
+ *         description: Invalid pagination, search, filter, or sort query parameters
+ *       500:
+ *         description: Server error while fetching trains
+ */
+router.get('/api/trains', getAllTrains);
 
 export default router;
