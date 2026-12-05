@@ -5,6 +5,7 @@ import { scheduleHandler } from '../controllers/schedules.js';
 import { getAllTrips, getTripById } from '../controllers/trips.js';
 import { register, login, logout } from '../controllers/auth.js';
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
+import { getAllTrains } from '../controllers/trains.js';
 
 const router = Router();
 
@@ -151,5 +152,93 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
         user: req.user
     });
 });
+
+/**
+ * @swagger
+ * /api/trains:
+ *   get:
+ *     summary: Retrieve paginated railway trains
+ *     description: Returns a paginated list of trains sorted alphabetically by name, along with pagination metadata.
+ *     tags:
+ *       - Trains
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: Page number to retrieve (positive integer, defaults to 1).
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Number of trains per page (integer between 1 and 50, defaults to 10).
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
+ *     responses:
+ *       200:
+ *         description: Paginated trains and metadata retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 trains:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                         example: series-e353
+ *                       name:
+ *                         type: string
+ *                         example: Series E353 Limited Express
+ *                       operator:
+ *                         type: string
+ *                         example: JR East
+ *                       type:
+ *                         type: string
+ *                         example: Limited Express
+ *                       maxSpeedKmh:
+ *                         type: number
+ *                         example: 130
+ *                       capacity:
+ *                         type: number
+ *                         example: 674
+ *                       powerSource:
+ *                         type: string
+ *                         example: Electric
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 10
+ *                     totalItems:
+ *                       type: integer
+ *                       example: 4
+ *                     totalPages:
+ *                       type: integer
+ *                       example: 1
+ *                     hasNextPage:
+ *                       type: boolean
+ *                       example: false
+ *                     hasPrevPage:
+ *                       type: boolean
+ *                       example: false
+ *       400:
+ *         description: Invalid pagination query parameters
+ *       500:
+ *         description: Server error while fetching trains
+ */
+router.get('/api/trains', getAllTrains);
 
 export default router;

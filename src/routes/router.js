@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import ejsRoutes from './ejs-routes.js';
 import apiRoutes from './api-routes.js';
-import { trainsApi, trainsPage } from './trains.js';
+import { trainsPage } from './trains.js';
 import { homePage, aboutPage, testErrorPage } from './index.js';
 
 const router = Router();
@@ -15,10 +15,7 @@ router.get('/about', aboutPage);
 // Trains page
 router.get('/trains', trainsPage);
 
-// Trains API
-router.get('/api/trains', trainsApi);
-
-// API routes (/api/trips, /api/bookings)
+// API routes (/api/trips, /api/bookings, /api/trains, /api/auth)
 router.use('/', apiRoutes);
 
 // EJS routes (/trips, /bookings-admin, booking workflow)
