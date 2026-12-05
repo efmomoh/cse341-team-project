@@ -373,14 +373,19 @@ export async function login(req, res) {
 
         await saveSession(req);
 
+        const redirectPath = req.session.user.role === 'admin'
+            ? '/admin/dashboard'
+            : '/dashboard';
+
         if (isHtmlForm(req)) {
 
-            return res.redirect(303, '/account');
+            return res.redirect(303, redirectPath);
         }
 
         return res.status(200).json({
             message: 'Login successful.',
-            user: req.session.user
+            user: req.session.user,
+            redirectTo: redirectPath
         });
 
     } catch (error) {
