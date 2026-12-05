@@ -13,6 +13,22 @@ const allowedSortFields = [
     'createdAt'
 ];
 
+// Supported regions
+const allowedRegions = [
+    'central',
+    'northern',
+    'kansai',
+    'hokkaido'
+];
+
+// Supported seasons
+const allowedSeasons = [
+    'spring',
+    'summer',
+    'autumn',
+    'winter'
+];
+
 // Parse positive integer query parameters
 const parsePositiveInteger = (value, defaultValue) => {
     if (value === undefined) {
@@ -37,10 +53,10 @@ export async function getAllTrips(req, res) {
     try {
         // Get pagination parameters
         const page = parsePositiveInteger(req.query.page, 1);
-        const limit = parsePositiveInteger(req.query.limit, 10);
+        const requestedLimit = parsePositiveInteger(req.query.limit, 10);
 
         // Validate pagination parameters
-        if (!page || !limit || limit > 50) {
+        if (!page || !requestedLimit || requestedLimit > 50) {
             return res.status(400).json({
                 errors: [{
                     field: 'pagination',
@@ -49,8 +65,10 @@ export async function getAllTrips(req, res) {
             });
         }
 
+        const limit = requestedLimit;
+
         // Validate sorting field
-        const sort = req.query.sort || 'name';
+        const sort = req.query.sort === undefined            ? 'name'            : req.query.sort;
 
         if (
             typeof sort !== 'string' ||
@@ -65,7 +83,9 @@ export async function getAllTrips(req, res) {
         }
 
         // Validate sorting order
-        const orderParam = req.query.order || 'asc';
+        const orderParam = req.query.order === undefined
+            ? 'asc'
+            : req.query.order;
 
         if (
             typeof orderParam !== 'string' ||
@@ -82,11 +102,95 @@ export async function getAllTrips(req, res) {
         // Convert sorting order to MongoDB values
         const order = orderParam === 'desc' ? -1 : 1;
 
-        // Empty filter for PR 1
-        // PR 2 will add keyword and filter conditions here.
+        // Build a new filter object
         const filter = {};
 
-        // Retrieve paginated trips
+        // Validate keyword search
+        let searchText;
+
+        if (req.query.q !== undefined) {
+            if (typeof req.query.q !== 'string') {
+                return res.status(400).json({
+                    errors: [{
+                        field: 'q',
+                        message: 'Search text must be a single string.'
+                    }]
+                });
+            }
+
+            searchText = req.query.q.trim();
+
+            if (!searchText || searchText.length > 100) {
+                return res.status(400).json({
+                    errors: [{
+                        field: 'q',
+                        message: 'Search text must be between 1 and 100 characters.'
+                    }]
+                });
+            }
+
+            // MongoDB text search
+            filter.$text = {
+                $search: searchText
+            };
+        }
+
+        // Validate region filter
+        let region;
+
+        if (req.query.region !== undefined) {
+            if (typeof req.query.region !== 'string') {
+                return res.status(400).json({
+                    errors: [{
+                        field: 'region',
+                        message: 'Region must be a single string.'
+                    }]
+                });
+            }
+
+            region = req.query.region.trim().toLowerCase();
+
+            if (!allowedRegions.includes(region)) {
+                return res.status(400).json({
+                    errors: [{
+                        field: 'region',
+                        message: 'Region is not supported.'
+                    }]
+                });
+            }
+
+            filter.region = region;
+        }
+
+        // Validate season filter
+        let season;
+
+        if (req.query.season !== undefined) {
+            if (typeof req.query.season !== 'string') {
+                return res.status(400).json({
+                    errors: [{
+                        field: 'season',
+                        message: 'Season must be a single string.'
+                    }]
+                });
+            }
+
+            season = req.query.season.trim().toLowerCase();
+
+            if (!allowedSeasons.includes(season)) {
+                return res.status(400).json({
+                    errors: [{
+                        field: 'season',
+                        message: 'Season is not supported.'
+                    }]
+                });
+            }
+
+            // Map API season parameter to database field
+            filter.bestSeason = season;
+        }
+
+        // Retrieve paginated and filtered trips
         const { trips, totalItems } = await getPaginatedTrips({
             filter,
             page,
@@ -101,6 +205,13 @@ export async function getAllTrips(req, res) {
         // Return paginated response
         return res.status(200).json({
             data: trips,
+
+            query: {
+                q: searchText || null,
+                region: region || null,
+                season: season || null
+            },
+
             pagination: {
                 page,
                 limit,
