@@ -17,3 +17,62 @@
 
 @import 'layout/all-layouts.css' layer(layout);
 @import 'auth.css';
+
+/* Feature Set 4: Trains Pagination Controls */
+.trains-state[hidden],
+.trains-pagination[hidden] {
+    display: none;
+}
+
+.trains-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.trains-summary {
+    color: var(--clr-text-secondary);
+    font-weight: 600;
+}
+
+.trains-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--clr-border-light);
+}
+
+.trains-page-btn {
+    padding: 0.55rem 1.15rem;
+    border: 1px solid var(--clr-border);
+    border-radius: 8px;
+    background: var(--clr-primary);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.trains-page-btn:hover:not(:disabled) {
+    opacity: 0.9;
+    transform: translateY(-1px);
+}
+
+.trains-page-btn:disabled {
+    background: var(--clr-surface-alt);
+    color: var(--clr-text-muted);
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.trains-page-indicator {
+    color: var(--clr-text-primary);
+    font-weight: 600;
+    min-width: 110px;
+    text-align: center;
+}

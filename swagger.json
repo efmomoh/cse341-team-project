@@ -12,164 +12,121 @@
     }
   ],
   "paths": {
-    "/api/trips": {
+    "/api/trains": {
       "get": {
-        "summary": "Get all railway trips",
+        "summary": "Retrieve paginated railway trains",
+        "description": "Returns a paginated list of trains sorted alphabetically by name, along with pagination metadata.",
         "tags": [
-          "Trips"
-        ],
-        "responses": {
-          "200": {
-            "description": "Successfully retrieved all trips"
-          },
-          "500": {
-            "description": "Failed to fetch trips"
-          }
-        }
-      }
-    },
-    "/api/trips/{id}": {
-      "get": {
-        "summary": "Get a railway trip by ID",
-        "tags": [
-          "Trips"
+          "Trains"
         ],
         "parameters": [
           {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "description": "The unique ID of the trip.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "description": "Page number to retrieve (positive integer, defaults to 1).",
             "schema": {
-              "type": "string"
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Number of trains per page (integer between 1 and 50, defaults to 10).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Trip retrieved successfully.",
+            "description": "Paginated trains and metadata retrieved successfully",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Trip"
+                  "type": "object",
+                  "properties": {
+                    "trains": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "series-e353"
+                          },
+                          "name": {
+                            "type": "string",
+                            "example": "Series E353 Limited Express"
+                          },
+                          "operator": {
+                            "type": "string",
+                            "example": "JR East"
+                          },
+                          "type": {
+                            "type": "string",
+                            "example": "Limited Express"
+                          },
+                          "maxSpeedKmh": {
+                            "type": "number",
+                            "example": 130
+                          },
+                          "capacity": {
+                            "type": "number",
+                            "example": 674
+                          },
+                          "powerSource": {
+                            "type": "string",
+                            "example": "Electric"
+                          }
+                        }
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "example": 10
+                        },
+                        "totalItems": {
+                          "type": "integer",
+                          "example": 4
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "hasNextPage": {
+                          "type": "boolean",
+                          "example": false
+                        },
+                        "hasPrevPage": {
+                          "type": "boolean",
+                          "example": false
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid trip ID format."
-          },
-          "404": {
-            "description": "Trip not found."
+            "description": "Invalid pagination query parameters"
           },
           "500": {
-            "description": "Internal server error."
-          }
-        }
-      }
-    },
-    "/api/trips/{id}/schedules": {
-      "get": {
-        "summary": "Get schedules for a trip (optionally filtered by month)",
-        "tags": [
-          "Schedules"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "description": "The unique ID of the trip.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "month",
-            "required": false,
-            "description": "Optional month number (1-12) to filter schedules.",
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Schedules retrieved successfully."
-          },
-          "400": {
-            "description": "Invalid trip ID or month format."
-          },
-          "500": {
-            "description": "Internal server error."
-          }
-        }
-      }
-    },
-    "/api/bookings": {
-      "get": {
-        "summary": "Retrieve all bookings",
-        "description": "Returns a list of all scenic railway bookings sorted by creation date (newest first).",
-        "tags": [
-          "Bookings"
-        ],
-        "responses": {
-          "200": {
-            "description": "A JSON array of booking objects"
-          },
-          "500": {
-            "description": "Server error while fetching bookings"
-          }
-        }
-      }
-    },
-    "/api/bookings/mine": {
-      "get": {
-        "summary": "Retrieve bookings for the logged-in user",
-        "description": "Returns all bookings where a passenger email matches the authenticated user's session email.",
-        "tags": [
-          "Bookings"
-        ],
-        "responses": {
-          "200": {
-            "description": "A JSON array of the authenticated user's booking objects"
-          },
-          "401": {
-            "description": "Unauthorized - user must be logged in"
-          },
-          "500": {
-            "description": "Server error while fetching user bookings"
-          }
-        }
-      }
-    },
-    "/api/bookings/{id}": {
-      "get": {
-        "summary": "Retrieve a single booking by ID",
-        "tags": [
-          "Bookings"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "description": "The unique ID of the booking.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Booking retrieved successfully"
-          },
-          "404": {
-            "description": "Booking not found"
-          },
-          "500": {
-            "description": "Server error while fetching booking"
+            "description": "Server error while fetching trains"
           }
         }
       }
