@@ -13,7 +13,9 @@ import {
 import {
     renderTripsListPage,
     renderTripDetailsPage
-} from '../controllers/trips.js';
+} from "../controllers/trips.js";
+import { userAdminPageHandler } from "../controllers/user-admin.js";
+
 import {
     bookingPage,
     bookingsAdminPage,
@@ -50,4 +52,6 @@ router.get('/bookings-admin', bookingsAdminPage);
 router.get('/trips', renderTripsListPage);
 router.get('/trips/:id', renderTripDetailsPage);
 
+// User admin page routes
+router.get('/user-admin-page',requirePageLogin,userAdminPageHandler)
 export default router;
