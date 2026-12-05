@@ -47,31 +47,99 @@ const hookTrainsCatalog = async () => {
     const nextBtn = document.getElementById('trains-next-btn');
     const pageIndicatorEl = document.getElementById('trains-page-indicator');
 
+    const filterForm = document.getElementById('trains-filter-form');
+    const searchInput = document.getElementById('trains-search');
+    const powerSelect = document.getElementById('trains-power-filter');
+    const typeSelect = document.getElementById('trains-type-filter');
+    const sortSelect = document.getElementById('trains-sort');
+    const resetBtn = document.getElementById('trains-reset-btn');
+
     if (!listEl || !templateEl) {
         return;
     }
 
     const TRAINS_PER_PAGE = 10;
-    let currentPage = 1;
+    let currentState = {
+        page: 1,
+        search: '',
+        powerSource: '',
+        type: '',
+        sort: 'name_asc',
+    };
     let totalPages = 1;
 
-    const getPageFromUrl = () => {
+    const getStateFromUrl = () => {
         const params = new URLSearchParams(window.location.search);
-        const parsed = Number.parseInt(params.get('page') || '1', 10);
-        return Number.isInteger(parsed) && parsed >= 1 ? parsed : 1;
+        const parsedPage = Number.parseInt(params.get('page') || '1', 10);
+        return {
+            page: Number.isInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1,
+            search: (params.get('search') || '').trim(),
+            powerSource: (params.get('powerSource') || '').trim().toLowerCase(),
+            type: (params.get('type') || '').trim(),
+            sort: (params.get('sort') || 'name_asc').trim().toLowerCase(),
+        };
     };
 
-    const syncUrlPage = (page, pushToHistory) => {
+    const syncControlsFromState = (state) => {
+        if (searchInput) {
+            searchInput.value = state.search;
+        }
+        if (powerSelect) {
+            powerSelect.value = state.powerSource;
+        }
+        if (typeSelect) {
+            typeSelect.value = state.type;
+        }
+        if (sortSelect) {
+            sortSelect.value = state.sort || 'name_asc';
+        }
+    };
+
+    const readControlsState = (page = 1) => ({
+        page,
+        search: searchInput ? searchInput.value.trim() : '',
+        powerSource: powerSelect ? powerSelect.value.trim().toLowerCase() : '',
+        type: typeSelect ? typeSelect.value.trim() : '',
+        sort: sortSelect ? sortSelect.value.trim().toLowerCase() : 'name_asc',
+    });
+
+    const syncUrlFromState = (state, pushToHistory) => {
         const url = new URL(window.location.href);
-        if (page > 1) {
-            url.searchParams.set('page', String(page));
+
+        if (state.page > 1) {
+            url.searchParams.set('page', String(state.page));
         } else {
             url.searchParams.delete('page');
         }
-        if (pushToHistory) {
-            window.history.pushState({ page }, '', url.toString());
+
+        if (state.search) {
+            url.searchParams.set('search', state.search);
         } else {
-            window.history.replaceState({ page }, '', url.toString());
+            url.searchParams.delete('search');
+        }
+
+        if (state.powerSource) {
+            url.searchParams.set('powerSource', state.powerSource);
+        } else {
+            url.searchParams.delete('powerSource');
+        }
+
+        if (state.type) {
+            url.searchParams.set('type', state.type);
+        } else {
+            url.searchParams.delete('type');
+        }
+
+        if (state.sort && state.sort !== 'name_asc') {
+            url.searchParams.set('sort', state.sort);
+        } else {
+            url.searchParams.delete('sort');
+        }
+
+        if (pushToHistory) {
+            window.history.pushState(state, '', url.toString());
+        } else {
+            window.history.replaceState(state, '', url.toString());
         }
     };
 
@@ -102,19 +170,32 @@ const hookTrainsCatalog = async () => {
         listEl.replaceChildren(fragment);
     };
 
-    const updatePaginationUI = (pagination, returnedCount) => {
-        currentPage = pagination.page;
+    const updatePaginationUI = (pagination, filters, returnedCount) => {
+        currentState = {
+            page: pagination.page,
+            search: filters?.search || '',
+            powerSource: filters?.powerSource || '',
+            type: filters?.type || '',
+            sort: filters?.sort || 'name_asc',
+        };
         totalPages = pagination.totalPages;
+
+        const hasActiveFilters = Boolean(
+            currentState.search || currentState.powerSource || currentState.type
+        );
 
         if (summaryEl) {
             if (pagination.totalItems === 0) {
-                summaryEl.textContent = 'Showing 0 trains';
+                summaryEl.textContent = hasActiveFilters
+                    ? 'Showing 0 matching trains'
+                    : 'Showing 0 trains';
             } else if (returnedCount === 0) {
-                summaryEl.textContent = `No trains on page ${pagination.page} (${pagination.totalItems} total trains)`;
+                summaryEl.textContent = `No trains on page ${pagination.page} (${pagination.totalItems} total)`;
             } else {
                 const start = (pagination.page - 1) * pagination.limit + 1;
                 const end = start + returnedCount - 1;
-                summaryEl.textContent = `Showing ${start}–${end} of ${pagination.totalItems} trains`;
+                const label = hasActiveFilters ? 'matching trains' : 'trains';
+                summaryEl.textContent = `Showing ${start}–${end} of ${pagination.totalItems} ${label}`;
             }
         }
 
@@ -127,7 +208,7 @@ const hookTrainsCatalog = async () => {
         }
     };
 
-    const loadTrains = async (page, { pushToHistory = false, scrollToTop = false } = {}) => {
+    const loadTrains = async (state, { pushToHistory = false, scrollToTop = false } = {}) => {
         if (loadingEl) {
             loadingEl.hidden = false;
         }
@@ -141,9 +222,22 @@ const hookTrainsCatalog = async () => {
 
         try {
             const params = new URLSearchParams({
-                page: String(page),
+                page: String(state.page),
                 limit: String(TRAINS_PER_PAGE),
             });
+
+            if (state.search) {
+                params.set('search', state.search);
+            }
+            if (state.powerSource) {
+                params.set('powerSource', state.powerSource);
+            }
+            if (state.type) {
+                params.set('type', state.type);
+            }
+            if (state.sort) {
+                params.set('sort', state.sort);
+            }
 
             const response = await fetch(`/api/trains?${params.toString()}`);
             let payload = {};
@@ -160,17 +254,24 @@ const hookTrainsCatalog = async () => {
 
             const trains = Array.isArray(payload.trains) ? payload.trains : [];
             const pagination = payload.pagination || {
-                page,
+                page: state.page,
                 limit: TRAINS_PER_PAGE,
                 totalItems: trains.length,
                 totalPages: trains.length > 0 ? 1 : 0,
                 hasNextPage: false,
                 hasPrevPage: false,
             };
+            const filters = payload.filters || {
+                search: state.search || null,
+                powerSource: state.powerSource || null,
+                type: state.type || null,
+                sort: state.sort || 'name_asc',
+            };
 
             renderTrains(trains);
-            updatePaginationUI(pagination, trains.length);
-            syncUrlPage(pagination.page, pushToHistory);
+            updatePaginationUI(pagination, filters, trains.length);
+            syncControlsFromState(currentState);
+            syncUrlFromState(currentState, pushToHistory);
 
             if (emptyEl) {
                 emptyEl.hidden = trains.length > 0;
@@ -195,28 +296,63 @@ const hookTrainsCatalog = async () => {
         }
     };
 
+    if (filterForm) {
+        filterForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            loadTrains(readControlsState(1), { pushToHistory: true });
+        });
+    }
+
+    [powerSelect, typeSelect, sortSelect].forEach((selectEl) => {
+        if (selectEl) {
+            selectEl.addEventListener('change', () => {
+                loadTrains(readControlsState(1), { pushToHistory: true });
+            });
+        }
+    });
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            const defaultState = {
+                page: 1,
+                search: '',
+                powerSource: '',
+                type: '',
+                sort: 'name_asc',
+            };
+            syncControlsFromState(defaultState);
+            loadTrains(defaultState, { pushToHistory: true });
+        });
+    }
+
     if (prevBtn) {
         prevBtn.addEventListener('click', () => {
-            if (currentPage > 1) {
-                const targetPage = totalPages > 0 ? Math.min(currentPage - 1, totalPages) : currentPage - 1;
-                loadTrains(targetPage, { pushToHistory: true, scrollToTop: true });
+            if (currentState.page > 1) {
+                const targetPage = totalPages > 0
+                    ? Math.min(currentState.page - 1, totalPages)
+                    : currentState.page - 1;
+                loadTrains({ ...currentState, page: targetPage }, { pushToHistory: true, scrollToTop: true });
             }
         });
     }
 
     if (nextBtn) {
         nextBtn.addEventListener('click', () => {
-            if (currentPage < totalPages) {
-                loadTrains(currentPage + 1, { pushToHistory: true, scrollToTop: true });
+            if (currentState.page < totalPages) {
+                loadTrains({ ...currentState, page: currentState.page + 1 }, { pushToHistory: true, scrollToTop: true });
             }
         });
     }
 
     window.addEventListener('popstate', () => {
-        loadTrains(getPageFromUrl(), { pushToHistory: false });
+        const urlState = getStateFromUrl();
+        syncControlsFromState(urlState);
+        loadTrains(urlState, { pushToHistory: false });
     });
 
-    await loadTrains(getPageFromUrl(), { pushToHistory: false });
+    const initialState = getStateFromUrl();
+    syncControlsFromState(initialState);
+    await loadTrains(initialState, { pushToHistory: false });
 };
 
 const hookBookingsAdmin = async () => {

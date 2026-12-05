@@ -157,8 +157,8 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
  * @swagger
  * /api/trains:
  *   get:
- *     summary: Retrieve paginated railway trains
- *     description: Returns a paginated list of trains sorted alphabetically by name, along with pagination metadata.
+ *     summary: Retrieve paginated, searchable, filterable, and sortable railway trains
+ *     description: Returns a paginated list of trains supporting keyword search, powerSource and type filtering, and custom sorting, along with pagination and filter metadata.
  *     tags:
  *       - Trains
  *     parameters:
@@ -179,9 +179,38 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
  *           minimum: 1
  *           maximum: 50
  *           default: 10
+ *       - in: query
+ *         name: search
+ *         required: false
+ *         description: Case-insensitive keyword search across train name, operator, description, bestFor, and type (max 100 characters).
+ *         schema:
+ *           type: string
+ *           maxLength: 100
+ *       - in: query
+ *         name: powerSource
+ *         required: false
+ *         description: Filter trains by power source (case-insensitive).
+ *         schema:
+ *           type: string
+ *           enum: [electric, diesel, steam]
+ *       - in: query
+ *         name: type
+ *         required: false
+ *         description: Filter trains by exact train type (case-insensitive, e.g., Limited Express).
+ *         schema:
+ *           type: string
+ *           maxLength: 60
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: Sort order for matching trains.
+ *         schema:
+ *           type: string
+ *           enum: [name_asc, name_desc, speed_desc, speed_asc, capacity_desc, capacity_asc]
+ *           default: name_asc
  *     responses:
  *       200:
- *         description: Paginated trains and metadata retrieved successfully
+ *         description: Paginated trains, pagination metadata, and applied filters retrieved successfully
  *         content:
  *           application/json:
  *             schema:
@@ -234,8 +263,26 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
  *                     hasPrevPage:
  *                       type: boolean
  *                       example: false
+ *                 filters:
+ *                   type: object
+ *                   properties:
+ *                     search:
+ *                       type: string
+ *                       nullable: true
+ *                       example: express
+ *                     powerSource:
+ *                       type: string
+ *                       nullable: true
+ *                       example: electric
+ *                     type:
+ *                       type: string
+ *                       nullable: true
+ *                       example: Limited Express
+ *                     sort:
+ *                       type: string
+ *                       example: name_asc
  *       400:
- *         description: Invalid pagination query parameters
+ *         description: Invalid pagination, search, filter, or sort query parameters
  *       500:
  *         description: Server error while fetching trains
  */
