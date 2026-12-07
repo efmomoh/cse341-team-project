@@ -91,7 +91,7 @@ router.get('/api/trips', getAllTrips);
  */
 router.get('/api/trips/:id', getTripById);
 
-```yaml
+
 /**
  * @swagger
  * /api/bookings:
@@ -165,7 +165,7 @@ router.get('/api/trips/:id', getTripById);
  *       500:
  *         description: Server error while fetching bookings.
  */
-```
+
 router.get('/api/bookings', requireApiLogin, getAllBookings);
 
 /**
