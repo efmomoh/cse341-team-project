@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import {
   deleteBooking,
@@ -10,6 +11,7 @@ import { scheduleHandler } from '../controllers/schedules.js';
 import { getAllTrips, getTripById } from '../controllers/trips.js';
 import { register, login, logout } from '../controllers/auth.js';
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
+import { getAllTicketClasses } from '../controllers/ticket-class.js';
 
 const router = Router();
 
@@ -52,42 +54,126 @@ router.get('/api/trips/:id/schedules', scheduleHandler);
  * @swagger
  * /api/trips:
  *   get:
- *     summary: Get all railway trips
- *     tags: [Trips]
+ *     summary: Get paginated, searchable, and filterable railway trips
+ *     description: Returns railway trips with pagination, text search, region and season filters, and sorting.
+ *     tags:
+ *       - Trips
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         required: false
+ *         description: Search trip names and descriptions. Maximum 100 characters.
+ *         schema:
+ *           type: string
+ *           minLength: 1
+ *           maxLength: 100
+ *       - in: query
+ *         name: region
+ *         required: false
+ *         description: Filter trips by region.
+ *         schema:
+ *           type: string
+ *           enum: [central, northern, kansai, hokkaido]
+ *       - in: query
+ *         name: season
+ *         required: false
+ *         description: Filter trips by best travel season.
+ *         schema:
+ *           type: string
+ *           enum: [spring, summer, autumn, winter]
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: Page number to retrieve.
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *           minimum: 1
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Maximum number of trips per page.
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *           minimum: 1
+ *           maximum: 50
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: Field used to sort the results.
+ *         schema:
+ *           type: string
+ *           enum: [name, region, bestSeason, createdAt]
+ *           default: name
+ *       - in: query
+ *         name: order
+ *         required: false
+ *         description: Sorting direction.
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
  *     responses:
  *       200:
- *         description: Successfully retrieved all trips
+ *         description: Paginated list of trips matching the search and filters.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Trip'
+ *                 query:
+ *                   type: object
+ *                   description: Applied search and filter parameters.
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     totalItems:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
+ *                     hasNextPage:
+ *                       type: boolean
+ *                     hasPreviousPage:
+ *                       type: boolean
+ *       400:
+ *         description: Invalid pagination, sorting, search, or filter parameters.
  *       500:
- *         description: Failed to fetch trips
+ *         description: Failed to retrieve trips.
  */
 router.get('/api/trips', getAllTrips);
 
 /**
-- @swagger
-- /api/trips/{id}:
--   get:
--     summary: Get a railway trip by ID
--     tags: [Trips]
--     parameters:
--       - in: path
--         name: id
--         required: true
--         description: The unique ID of the trip.
--         schema:
--           type: string
--     responses:
--       200:
--         description: Trip retrieved successfully.
--         content:
--           application/json:
--             schema:
--               $ref: '#/components/schemas/Trip'
--       400:
--         description: Invalid trip ID format.
--       404:
--         description: Trip not found.
--       500:
--         description: Internal server error.
+ * @openapi
+ * /api/trips/{id}:
+ *   get:
+ *     summary: Get a railway trip by ID
+ *     tags:
+ *       - Trips
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The unique ID of the trip.
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Trip retrieved successfully.
+ *       400:
+ *         description: Invalid trip ID format.
+ *       404:
+ *         description: Trip not found.
+ *       500:
+ *         description: Internal server error.
  */
 router.get('/api/trips/:id', getTripById);
 
@@ -267,6 +353,20 @@ router.get('/api/bookings', requireApiLogin, getAllBookings);
  *         description: Booking not found
  *       500:
  *         description: Server error while deleting the booking
+ * @openapi
+ * /api/bookings/mine:
+ *   get:
+ *     summary: Retrieve bookings for the logged-in user
+ *     description: Returns bookings belonging to the authenticated user.
+ *     tags:
+ *       - Bookings
+ *     responses:
+ *       200:
+ *         description: A JSON array of the authenticated user's booking objects.
+ *       401:
+ *         description: Unauthorized - user must be logged in.
+ *       500:
+ *         description: Server error while fetching user bookings.
  */
 router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
 router.get('/api/bookings/:id', requireApiLogin, getBookingById);
@@ -286,6 +386,8 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
     });
 });
 
+// route to getAllTicketClass
+router.get('/api/ticketclass',requireApiRole("admin"),getAllTicketClasses)
 
 
 

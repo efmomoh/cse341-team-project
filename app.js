@@ -6,6 +6,8 @@ import pkg from './package.json' with { type: 'json' };
 import globalMiddleware from './src/middleware/global.js';
 import { loadSessionUser } from './src/middleware/auth.js';
 import routes from './src/routes/router.js';
+import swaggerUi from 'swagger-ui-express';
+import swaggerDocument from './swagger.json' with { type: 'json' };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = Path.dirname(__filename);
@@ -64,6 +66,12 @@ app.use(globalMiddleware);
 
 // API and Browser-facing routes
 app.use('/', routes);
+
+// Swagger UI setup for API documentation
+app.use('/api-docs',
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerDocument)
+);
 
 // 404 handler - catch requests that did not match a route.
 app.use((req, res, next) => {
