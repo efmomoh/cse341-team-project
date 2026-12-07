@@ -4,11 +4,8 @@ import Path from 'path';
 import { fileURLToPath } from 'url';
 import pkg from './package.json' with { type: 'json' };
 import globalMiddleware from './src/middleware/global.js';
-import {
-    loadSessionUser
-} from './src/middleware/auth.js';
+import { loadSessionUser } from './src/middleware/auth.js';
 import routes from './src/routes/router.js';
-
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = Path.dirname(__filename);
@@ -16,8 +13,8 @@ const __dirname = Path.dirname(__filename);
 const app = express();
 
 const NODE_ENV = process.env.NODE_ENV?.toLowerCase() || 'production';
-
-const SESSION_SECRET = process.env.SESSION_SECRET;
+const isTestEnv = NODE_ENV === 'test' || Boolean(process.env.VITEST);
+const SESSION_SECRET = process.env.SESSION_SECRET || (isTestEnv ? 'test-session-secret' : undefined);
 
 if (!SESSION_SECRET) {
     throw new Error('SESSION_SECRET is required. Add it to your .env file.');
@@ -63,6 +60,8 @@ app.use(loadSessionUser);
 // Global middleware
 app.use(globalMiddleware);
 
+
+
 // API and Browser-facing routes
 app.use('/', routes);
 
@@ -73,22 +72,21 @@ app.use((req, res, next) => {
     next(err);
 });
 
-// // Centralized error handler - renders the appropriate error page.
+// Centralized error handler - renders the appropriate error page.
 app.use((err, req, res, next) => {
+    const requestedStatus = Number(err.statusCode || err.status);
+    const status = Number.isInteger(requestedStatus) && requestedStatus >= 400 && requestedStatus <= 599
+        ? requestedStatus
+        : 500;
 
-    // Accept only valid HTTP error status codes.
-    const status = Number(err.statusCode || err.status) || 500;
-
-    // Select the appropriate error template.
-    const template = status === 404 ? '404' : status === 403 ? '403' : '500';
-
+    let template = status === 404 ? '404' : '500';
     const context = {
         title: status === 404 ? 'Page Not Found' : 'Server Error',
         error: err.message,
         stack: err.stack
     };
 
-    // ADDED: Return JSON errors for API requests.
+    // Return JSON errors for API requests.
     if (req.originalUrl.startsWith('/api/')) {
         return res.status(status).json({
             error: {
@@ -98,14 +96,16 @@ app.use((err, req, res, next) => {
         });
     }
 
-    // ADDED: Select the appropriate error page for 403 errors.
+    // Select the appropriate error page for 403 errors.
     if (status === 403) {
+        template = '403';
         context.title = 'Forbidden';
         context.error = 'You do not have permission to access this resource.';
     }
 
-    // ADDED: Select the appropriate error page for other client errors.
+    // Select the appropriate error page for other client errors.
     if (status >= 400 && status < 500 && status !== 403 && status !== 404) {
+        template = 'error';
         context.title = 'Request Error';
         context.error = 'Your request could not be completed. Please check your request and try again.';
     }
