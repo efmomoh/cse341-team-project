@@ -5,11 +5,12 @@ import {
     logout
 } from '../controllers/auth.js';
 import {
-  deleteBooking,
-  getAllBookings,
-  getBookingById,
-  updateBooking,
+    deleteBooking,
+    getAllBookings,
+    getBookingById,
+    updateBooking
 } from '../controllers/bookings.js';
+import { getMyBookings } from '../controllers/dashboard.js';
 import { scheduleHandler } from '../controllers/schedules.js';
 import { getAllTrips, getTripById } from '../controllers/trips.js';
 import {
@@ -21,59 +22,112 @@ const router = Router();
 
 /**
  * @openapi
- * /api/trips/{id}/schedules:
- *   get:
- *     summary: Get schedules for a trip by month
- *     description: Retrieves schedules associated with a specific trip, optionally filtered by month.
- *     tags:
- *       - Schedules
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         description: Unique trip identifier
- *         schema:
- *           type: string
- *       - in: query
- *         name: month
- *         required: false
- *         description: Month number (1-12)
- *         schema:
- *           type: integer
- *           minimum: 1
- *           maximum: 12
- *     responses:
- *       200:
- *         description: Successfully retrieved schedules
- *       404:
- *         description: Trip not found
- *       400:
- *         description: Invalid data format
- *       500:
- *         description: Failed to fetch schedules
- */
-router.get('/api/trips/:id/schedules', scheduleHandler);
-
-/**
- * @swagger
  * /api/trips:
  *   get:
- *     summary: Get all railway trips
- *     tags: [Trips]
+ *     summary: Get paginated, searchable, and filterable railway trips
+ *     description: Returns railway trips with pagination, text search, region and season filters, and sorting.
+ *     tags:
+ *       - Trips
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         required: false
+ *         description: Search trip names and descriptions. Maximum 100 characters.
+ *         schema:
+ *           type: string
+ *           minLength: 1
+ *           maxLength: 100
+ *       - in: query
+ *         name: region
+ *         required: false
+ *         description: Filter trips by region.
+ *         schema:
+ *           type: string
+ *           enum: [central, northern, kansai, hokkaido]
+ *       - in: query
+ *         name: season
+ *         required: false
+ *         description: Filter trips by best travel season.
+ *         schema:
+ *           type: string
+ *           enum: [spring, summer, autumn, winter]
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: Page number to retrieve.
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *           minimum: 1
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Maximum number of trips per page.
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *           minimum: 1
+ *           maximum: 50
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: Field used to sort the results.
+ *         schema:
+ *           type: string
+ *           enum: [name, region, bestSeason, createdAt]
+ *           default: name
+ *       - in: query
+ *         name: order
+ *         required: false
+ *         description: Sorting direction.
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
  *     responses:
  *       200:
- *         description: Successfully retrieved all trips
+ *         description: Paginated list of trips matching the search and filters.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Trip'
+ *                 query:
+ *                   type: object
+ *                   description: Applied search and filter parameters.
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     totalItems:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
+ *                     hasNextPage:
+ *                       type: boolean
+ *                     hasPreviousPage:
+ *                       type: boolean
+ *       400:
+ *         description: Invalid pagination, sorting, search, or filter parameters.
  *       500:
- *         description: Failed to fetch trips
+ *         description: Failed to retrieve trips.
  */
 router.get('/api/trips', getAllTrips);
 
 /**
- * @swagger
+ * @openapi
  * /api/trips/{id}:
  *   get:
  *     summary: Get a railway trip by ID
- *     tags: [Trips]
+ *     tags:
+ *       - Trips
  *     parameters:
  *       - in: path
  *         name: id
@@ -84,10 +138,6 @@ router.get('/api/trips', getAllTrips);
  *     responses:
  *       200:
  *         description: Trip retrieved successfully.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Trip'
  *       400:
  *         description: Invalid trip ID format.
  *       404:
@@ -98,7 +148,39 @@ router.get('/api/trips', getAllTrips);
 router.get('/api/trips/:id', getTripById);
 
 /**
- * @swagger
+ * @openapi
+ * /api/trips/{id}/schedules:
+ *   get:
+ *     summary: Get schedules for a trip (optionally filtered by month)
+ *     tags:
+ *       - Schedules
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The unique ID of the trip.
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: month
+ *         required: false
+ *         description: Optional month number (1-12) to filter schedules.
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 12
+ *     responses:
+ *       200:
+ *         description: Schedules retrieved successfully.
+ *       400:
+ *         description: Invalid trip ID or month format.
+ *       500:
+ *         description: Internal server error.
+ */
+router.get('/api/trips/:id/schedules', scheduleHandler);
+
+/**
+ * @openapi
  * /api/bookings:
  *   get:
  *     summary: Retrieve bookings for the authenticated user
@@ -116,7 +198,25 @@ router.get('/api/trips/:id', getTripById);
 router.get('/api/bookings', requireApiLogin, getAllBookings);
 
 /**
- * @swagger
+ * @openapi
+ * /api/bookings/mine:
+ *   get:
+ *     summary: Retrieve bookings for the logged-in user
+ *     description: Returns bookings belonging to the authenticated user.
+ *     tags:
+ *       - Bookings
+ *     responses:
+ *       200:
+ *         description: A JSON array of the authenticated user's booking objects.
+ *       401:
+ *         description: Unauthorized - user must be logged in.
+ *       500:
+ *         description: Server error while fetching user bookings.
+ */
+router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
+
+/**
+ * @openapi
  * /api/bookings/{id}:
  *   get:
  *     summary: Retrieve a single booking by its confirmation ID
@@ -219,9 +319,13 @@ router.get('/api/bookings/:id', requireApiLogin, getBookingById);
 router.put('/api/bookings/:id', requireApiLogin, updateBooking);
 router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
 
-// Authentication API routes
+// Register account
 router.post('/api/auth/register', register);
+
+// Login
 router.post('/api/auth/login', login);
+
+// Logout
 router.post('/api/auth/logout', requireApiLogin, logout);
 
 // Example protected admin API endpoint

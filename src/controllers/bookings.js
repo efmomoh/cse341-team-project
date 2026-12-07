@@ -20,6 +20,8 @@ const VALID_DAYS = [
   'sunday',
 ];
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const isAdminUser = (user) => user?.role === 'admin';
 
 const isPassengerOnBooking = (user, booking) => {
@@ -37,7 +39,7 @@ const canManageBooking = (user, booking) => {
   return isAdminUser(user) || isPassengerOnBooking(user, booking);
 };
 
-const sanitizeBookingUpdatePayload = (body) => {
+const sanitizeBookingUpdatePayload = (body, validTicketClasses = []) => {
   if (!body || typeof body !== 'object') {
     return { error: 'Request body is required.' };
   }
@@ -49,7 +51,18 @@ const sanitizeBookingUpdatePayload = (body) => {
     if (!ticketClass) {
       return { error: 'Ticket class cannot be empty.' };
     }
-    updates.ticketClass = ticketClass;
+
+    const matchedTicketClass = validTicketClasses.find(
+      (option) => option.toLowerCase() === ticketClass.toLowerCase()
+    );
+    if (!matchedTicketClass) {
+      const optionsMessage = validTicketClasses.length > 0
+        ? `Ticket class must be one of the approved options: ${validTicketClasses.join(', ')}.`
+        : 'Ticket class is not a valid option.';
+      return { error: optionsMessage };
+    }
+
+    updates.ticketClass = matchedTicketClass;
   }
 
   if (body.selectedDay !== undefined) {
@@ -74,6 +87,10 @@ const sanitizeBookingUpdatePayload = (body) => {
 
       if (!firstName || !lastName || !email || !phone) {
         return { error: 'Every passenger must include firstName, lastName, email, and phone.' };
+      }
+
+      if (!EMAIL_REGEX.test(email)) {
+        return { error: 'Every passenger must have a valid email address.' };
       }
 
       sanitizedPassengers.push({ firstName, lastName, email, phone });
@@ -216,7 +233,15 @@ const updateBooking = async (req, res) => {
       return res.status(403).json({ error: 'You do not have permission to update this booking.' });
     }
 
-    const { updates, error } = sanitizeBookingUpdatePayload(req.body);
+    let validTicketClasses = [];
+    if (req.body?.ticketClass !== undefined) {
+      const ticketClassDocs = await getDb().collection('ticketClasses').find({}).toArray();
+      validTicketClasses = ticketClassDocs
+        .map((doc) => String(doc.class || '').trim())
+        .filter(Boolean);
+    }
+
+    const { updates, error } = sanitizeBookingUpdatePayload(req.body, validTicketClasses);
     if (error) {
       return res.status(400).json({ error });
     }

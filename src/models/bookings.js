@@ -24,6 +24,10 @@ const getBookingsByPassengerEmail = async (email) => {
     .lean();
 };
 
+const findBookingsByEmail = async (email) => {
+  return getBookingsByPassengerEmail(email);
+};
+
 const getBookingById = async (bookingId) => {
   return Booking.findOne({ id: bookingId }).lean();
 };
@@ -43,6 +47,7 @@ const deleteBookingById = async (bookingId) => {
 export {
   createBooking,
   deleteBookingById,
+  findBookingsByEmail,
   getAllBookings,
   getBookingById,
   getBookingsByPassengerEmail,
