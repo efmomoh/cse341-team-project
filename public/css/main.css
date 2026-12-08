@@ -17,6 +17,7 @@
 
 @import 'layout/all-layouts.css' layer(layout);
 @import 'auth.css';
+@import 'admin-page.css' layer(utilities);
 
 /* Feature Set 4: Protected Booking Admin Actions & Edit Form */
 .bookings-state[hidden],

@@ -52,3 +52,23 @@ export async function verifyPassword(password, passwordHash) {
 
     return bcrypt.compare(password, passwordHash);
 }
+
+// get all users
+export async function getAllUsers(){
+    return User.find({}).populate('role').select('-passwordHash').lean();
+}
+
+// get user by id
+export async function getUserById(userId){
+    return User.findOne({_id: userId}).populate('role').select('-passwordHash').lean();
+}
+
+// update user info
+export async function updateUser(userId, userData){
+  return User.findByIdAndUpdate(userId,userData,{new: true,runValidators: true}).populate('role').select('-passwordHash').lean();
+}
+
+// delete user info
+export async function deleteUser(userId){
+    return User.findByIdAndDelete(userId);
+}

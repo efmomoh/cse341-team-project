@@ -23,6 +23,7 @@ const hasRole = (req, roleName) => {
 // Require authentication for API requests
 export function requireApiLogin(req, res, next) {
 
+
     if (!isLoggedIn(req)) {
 
         return res.status(401).json({

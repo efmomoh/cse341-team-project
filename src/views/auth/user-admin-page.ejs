@@ -1,0 +1,65 @@
+<%- include('../partials/header')%>
+
+<h1>Account Management</h1>
+<div id="message-container">
+<p id="message"></p>
+<span class="clear-message">&times;</span>
+</div>
+<div id="user-cards-container"></div>
+
+<template id="user-card-template">
+    <article class="user-card" data-user-id="">
+        <div class="user-card-header">
+            <div>
+                <span class="user-label">User ID</span>
+                <h2 class="user-id"></h2>
+            </div>
+        </div>
+
+        <dl class="user-specs">
+            <div class="spec-item">
+                <dt>Name</dt>
+                <dd class="user-name"></dd>
+            </div>
+            <div class="spec-item">
+                <dt>Username</dt>
+                <dd class="user-username"></dd>
+            </div>
+            <div class="spec-item">
+                <dt>Email</dt>
+                <dd class="user-email"></dd>
+            </div>
+            <div class="spec-item">
+                <dt>Role</dt>
+                <dd class="user-role"></dd>
+            </div>
+        </dl>
+
+        <div class="user-card-footer">
+            <button class="user-edit-button" data-action="edit">Edit User</button>
+            <button class="user-delete-button" data-action="delete">Delete User</button>
+            
+        </div>
+    </article>
+</template>
+
+<template id="user-edit-form-template">
+    <form class="user-form" data-field="id">
+        <div class="form-group">
+            <label for="name">Name</label>
+            <input type="text" id="name" name="name">
+        </div>
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username">
+        </div>
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email">
+        </div>
+        <button type="submit">Save Changes</button>
+        <button class="user-cancel-button" data-action="cancel">Cancel</button>
+    </form>
+</template>
+<script src="/js/user-admin-page.js" defer></script>
+<%- include('../partials/footer')%>

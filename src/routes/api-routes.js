@@ -1,10 +1,5 @@
 import { Router } from 'express';
 import {
-    register,
-    login,
-    logout
-} from '../controllers/auth.js';
-import {
     deleteBooking,
     getAllBookings,
     getBookingById,
@@ -13,10 +8,9 @@ import {
 import { getMyBookings } from '../controllers/dashboard.js';
 import { scheduleHandler } from '../controllers/schedules.js';
 import { getAllTrips, getTripById } from '../controllers/trips.js';
-import {
-    requireApiLogin,
-    requireApiRole
-} from '../middleware/auth.js';
+import { register, login, logout } from '../controllers/auth.js';
+import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
+import { updateUserValidationRule,updateUserHandler,deleteUserHandler, getAllUsersHandler, } from '../controllers/user-admin.js';
 
 const router = Router();
 
@@ -336,4 +330,16 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
     });
 });
 
+// User admin page routes
+
+// list of users for admin or user data for a customer
+router.get('/api/users',requireApiLogin,getAllUsersHandler);
+
+// update user
+router.put('/api/users/:id',requireApiLogin,updateUserValidationRule,updateUserHandler);
+
+// delete user
+router.delete('/api/users/:id',requireApiLogin,deleteUserHandler);
+
 export default router;
+

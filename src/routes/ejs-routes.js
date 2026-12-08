@@ -7,19 +7,22 @@ import {
     renderAdminDashboardPage
 } from '../controllers/auth.js';
 import {
+    requirePageLogin,
+    requirePageRole
+} from '../middleware/auth.js';
+import {
+    renderTripsListPage,
+    renderTripDetailsPage
+} from "../controllers/trips.js";
+import { userAdminPageHandler } from "../controllers/user-admin.js";
+
+import {
     bookingPage,
     bookingsAdminPage,
     confirmationPage,
     processBookingRequest
 } from '../controllers/bookings.js';
-import {
-    renderTripsListPage,
-    renderTripDetailsPage
-} from '../controllers/trips.js';
-import {
-    requirePageLogin,
-    requirePageRole
-} from '../middleware/auth.js';
+
 
 const router = Router();
 
@@ -44,4 +47,6 @@ router.get('/bookings-admin', requirePageLogin, bookingsAdminPage);
 router.get('/trips', renderTripsListPage);
 router.get('/trips/:id', renderTripDetailsPage);
 
+// User admin page routes
+router.get('/user-admin-page',requirePageLogin,userAdminPageHandler)
 export default router;
