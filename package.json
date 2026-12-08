@@ -8,7 +8,8 @@
 		"express-session": "^1.19.0",
 		"express-validator": "^7.3.2",
 		"mongodb": "^7.9.1",
-		"mongoose": "^9.13.0"
+		"mongoose": "^9.13.0",
+		"swagger-ui-express": "^5.0.1"
 	},
 	"scripts": {
 		"db:import": "node --env-file=.env src/db/import.js",
