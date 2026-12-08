@@ -387,7 +387,7 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
 });
 
 // route to getAllTicketClass
-router.get('/api/ticketclass',requireApiRole("admin"),getAllTicketClasses)
+router.get('/api/ticketclass',requireApiLogin,getAllTicketClasses)
 
 
 
