@@ -1,11 +1,22 @@
-
 import { Router } from 'express';
-import { getAllBookings, getBookingById } from '../controllers/bookings.js';
+import {
+    register,
+    login,
+    logout
+} from '../controllers/auth.js';
+import {
+    deleteBooking,
+    getAllBookings,
+    getBookingById,
+    updateBooking
+} from '../controllers/bookings.js';
 import { getMyBookings } from '../controllers/dashboard.js';
 import { scheduleHandler } from '../controllers/schedules.js';
 import { getAllTrips, getTripById } from '../controllers/trips.js';
-import { register, login, logout } from '../controllers/auth.js';
-import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
+import {
+    requireApiLogin,
+    requireApiRole
+} from '../middleware/auth.js';
 
 const router = Router();
 
@@ -172,17 +183,19 @@ router.get('/api/trips/:id/schedules', scheduleHandler);
  * @openapi
  * /api/bookings:
  *   get:
- *     summary: Retrieve all bookings
- *     description: Returns a list of all scenic railway bookings sorted by creation date (newest first).
+ *     summary: Retrieve bookings for the authenticated user
+ *     description: Returns all bookings for admin users, or bookings where the signed-in user's email matches a passenger.
  *     tags:
  *       - Bookings
  *     responses:
  *       200:
- *         description: A JSON array of booking objects.
+ *         description: A JSON array of authorized booking objects
+ *       401:
+ *         description: Authentication required
  *       500:
- *         description: Server error while fetching bookings.
+ *         description: Server error while fetching bookings
  */
-router.get('/api/bookings', getAllBookings);
+router.get('/api/bookings', requireApiLogin, getAllBookings);
 
 /**
  * @openapi
@@ -206,25 +219,105 @@ router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
  * @openapi
  * /api/bookings/{id}:
  *   get:
- *     summary: Retrieve a single booking by ID
+ *     summary: Retrieve a single booking by its confirmation ID
  *     tags:
  *       - Bookings
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         description: The unique ID of the booking.
+ *         description: The unique booking confirmation ID (e.g., JR00013X35)
  *         schema:
  *           type: string
  *     responses:
  *       200:
- *         description: Booking retrieved successfully.
+ *         description: Booking found and returned as JSON
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Forbidden - not admin or a passenger on this booking
  *       404:
- *         description: Booking not found.
+ *         description: Booking not found
  *       500:
- *         description: Server error while fetching booking.
+ *         description: Server error while fetching the booking
+ *   put:
+ *     summary: Update a booking by its confirmation ID
+ *     description: Admins can update any booking; standard users can update bookings where their email matches a passenger.
+ *     tags:
+ *       - Bookings
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The unique booking confirmation ID
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               ticketClass:
+ *                 type: string
+ *                 example: standard
+ *               selectedDay:
+ *                 type: string
+ *                 example: friday
+ *               passengers:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     firstName:
+ *                       type: string
+ *                     lastName:
+ *                       type: string
+ *                     email:
+ *                       type: string
+ *                     phone:
+ *                       type: string
+ *     responses:
+ *       200:
+ *         description: Booking updated successfully
+ *       400:
+ *         description: Invalid booking update payload
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Forbidden - not admin or a passenger on this booking
+ *       404:
+ *         description: Booking not found
+ *       500:
+ *         description: Server error while updating the booking
+ *   delete:
+ *     summary: Delete a booking by its confirmation ID
+ *     description: Admins can delete any booking; standard users can delete bookings where their email matches a passenger.
+ *     tags:
+ *       - Bookings
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The unique booking confirmation ID
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Booking deleted successfully
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Forbidden - not admin or a passenger on this booking
+ *       404:
+ *         description: Booking not found
+ *       500:
+ *         description: Server error while deleting the booking
  */
-router.get('/api/bookings/:id', getBookingById);
+router.get('/api/bookings/:id', requireApiLogin, getBookingById);
+router.put('/api/bookings/:id', requireApiLogin, updateBooking);
+router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
 
 // Register account
 router.post('/api/auth/register', register);
