@@ -53,6 +53,7 @@ export async function verifyPassword(password, passwordHash) {
     return bcrypt.compare(password, passwordHash);
 }
 
+
 // get all users
 export async function getAllUsers(){
     return User.find({}).populate('role').select('-passwordHash').lean();
@@ -71,4 +72,44 @@ export async function updateUser(userId, userData){
 // delete user info
 export async function deleteUser(userId){
     return User.findByIdAndDelete(userId);
+}
+
+const ALLOWED_SORT_FIELDS = new Set(['username', 'name', 'email', 'createdAt', 'updatedAt']);
+
+// Get paginated users with sorting and uniform pagination metadata
+export async function getPaginatedUsers({
+    page = 1,
+    limit = 10,
+    sort = 'username',
+    order = 'asc'
+} = {}) {
+    const safeSortField = ALLOWED_SORT_FIELDS.has(sort) ? sort : 'username';
+    const sortDirection = order === 'desc' ? -1 : 1;
+
+    // Tie-breaker by _id ensures deterministic ordering across pages
+    const sortSpec = { [safeSortField]: sortDirection, _id: 1 };
+    const skip = (page - 1) * limit;
+
+    const [users, totalItems] = await Promise.all([
+        User.find({})
+            .populate('role')
+            .select('-passwordHash')
+            .sort(sortSpec)
+            .skip(skip)
+            .limit(limit)
+            .lean(),
+        User.countDocuments({})
+    ]);
+
+    const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / limit);
+
+    return {
+        users,
+        pagination: {
+            page,
+            limit,
+            totalItems,
+            totalPages
+        }
+    };
 }
