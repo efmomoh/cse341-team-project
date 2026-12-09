@@ -2,10 +2,15 @@
 
 <h1>Account Management</h1>
 <div id="message-container">
-<p id="message"></p>
-<span class="clear-message">&times;</span>
+    <p id="message"></p>
+    <span class="clear-message">&times;</span>
 </div>
 <div id="user-cards-container"></div>
+<nav id="pagination-controls" class="pagination-controls" aria-label="User list pagination">
+    <button type="button" id="prev-page-btn" disabled>Previous</button>
+    <span id="pagination-info">Page 1 of 1</span>
+    <button type="button" id="next-page-btn" disabled>Next</button>
+</nav>
 
 <template id="user-card-template">
     <article class="user-card" data-user-id="">
