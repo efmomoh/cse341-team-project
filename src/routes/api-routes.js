@@ -10,7 +10,13 @@ import { scheduleHandler } from '../controllers/schedules.js';
 import { getAllTrips, getTripById } from '../controllers/trips.js';
 import { register, login, logout } from '../controllers/auth.js';
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
-import { updateUserValidationRule,updateUserHandler,deleteUserHandler, getAllUsersHandler, } from '../controllers/user-admin.js';
+import {
+    getUsersValidationRule,
+    updateUserValidationRule,
+    updateUserHandler,
+    deleteUserHandler,
+    getAllUsersHandler
+} from '../controllers/user-admin.js';
 
 const router = Router();
 
@@ -332,86 +338,80 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
 
 // User admin page routes
 /**
- * @openapi
- * /api/users:
- *   get:
- *     summary: Retrieve paginated users
- *     description: Returns a paginated list of users for admins (or the current user record wrapped in a single-item page for customers).
- *     tags:
- *       - Users
- *     parameters:
- *       - in: query
- *         name: page
- *         schema:
- *           type: integer
- *           minimum: 1
- *           default: 1
- *         description: Page number to retrieve (1-based)
- *       - in: query
- *         name: limit
- *         schema:
- *           type: integer
- *           minimum: 1
- *           maximum: 100
- *           default: 10
- *         description: Number of users per page
- *       - in: query
- *         name: sort
- *         schema:
- *           type: string
- *           enum: [username, name, email, createdAt]
- *           default: username
- *         description: Field to sort users by
- *       - in: query
- *         name: order
- *         schema:
- *           type: string
- *           enum: [asc, desc]
- *           default: asc
- *         description: Sort direction
- *     responses:
- *       200:
- *         description: Paginated list of users and pagination metadata
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 users:
- *                   type: array
- *                   items:
- *                     type: object
- *                 pagination:
- *                   type: object
- *                   properties:
- *                     page:
- *                       type: integer
- *                       example: 1
- *                     limit:
- *                       type: integer
- *                       example: 10
- *                     totalItems:
- *                       type: integer
- *                       example: 25
- *                     totalPages:
- *                       type: integer
- *                       example: 3
- *       400:
- *         description: Invalid query parameters
- *       401:
- *         description: Authentication required
- *       403:
- *         description: Forbidden
- *       500:
- *         description: Internal server error
+- @openapi
+- /api/users:
+-   get:
+-     summary: Get paginated users with optional role filter and keyword search
+-     description: Returns a paginated list of users for admins, or the authenticated customer's record wrapped in pagination metadata.
+-     tags:
+-       - Users
+-     parameters:
+-       - in: query
+-         name: page
+-         required: false
+-         description: Page number to retrieve.
+-         schema:
+-           type: integer
+-           default: 1
+-           minimum: 1
+-       - in: query
+-         name: limit
+-         required: false
+-         description: Maximum number of users per page.
+-         schema:
+-           type: integer
+-           default: 10
+-           minimum: 1
+-           maximum: 100
+-       - in: query
+-         name: sort
+-         required: false
+-         description: Field used to sort results.
+-         schema:
+-           type: string
+-           enum: [username, email, name, createdAt]
+-           default: username
+-       - in: query
+-         name: order
+-         required: false
+-         description: Sort direction.
+-         schema:
+-           type: string
+-           enum: [asc, desc]
+-           default: asc
+-       - in: query
+-         name: role
+-         required: false
+-         description: Filter users by role name.
+-         schema:
+-           type: string
+-           enum: [all, admin, customer]
+-           default: all
+-       - in: query
+-         name: search
+-         required: false
+-         description: Case-insensitive keyword search across name, username, and email (max 100 characters).
+-         schema:
+-           type: string
+-           maxLength: 100
+-     responses:
+-       200:
+-         description: Paginated users list and metadata.
+-       400:
+-         description: Invalid query parameters.
+-       401:
+-         description: Authentication required.
+-       403:
+-         description: Unauthorized access.
+-       500:
+-         description: Internal server error.
  */
-router.get('/api/users',requireApiLogin,getAllUsersHandler);
+router.get('/api/users', requireApiLogin, getUsersValidationRule, getAllUsersHandler);
 
 // update user
-router.put('/api/users/:id',requireApiLogin,updateUserValidationRule,updateUserHandler);
+router.put('/api/users/:id', requireApiLogin, updateUserValidationRule, updateUserHandler);
 
 // delete user
-router.delete('/api/users/:id',requireApiLogin,deleteUserHandler);
+router.delete('/api/users/:id', requireApiLogin, deleteUserHandler);
 
 export default router;
-

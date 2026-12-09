@@ -5,11 +5,42 @@
     <p id="message"></p>
     <span class="clear-message">&times;</span>
 </div>
+
+<section id="user-filters" aria-label="Filter and search users">
+    <div class="filter-group">
+        <label for="user-search-input">Search</label>
+        <input
+            type="search"
+            id="user-search-input"
+            name="search"
+            placeholder="Search by name, username, or email"
+            maxlength="100"
+        >
+    </div>
+
+    <div class="filter-group">
+        <label for="user-role-filter">Role</label>
+        <select id="user-role-filter" name="role">
+            <option value="all">All Roles</option>
+            <option value="admin">Admin</option>
+            <option value="customer">Customer</option>
+        </select>
+    </div>
+
+    <button type="button" id="clear-filters-button">Reset</button>
+</section>
+
 <div id="user-cards-container"></div>
 <nav id="pagination-controls" class="pagination-controls" aria-label="User list pagination">
     <button type="button" id="prev-page-btn" disabled>Previous</button>
     <span id="pagination-info">Page 1 of 1</span>
     <button type="button" id="next-page-btn" disabled>Next</button>
+</nav>
+
+<nav id="user-pagination" aria-label="User list pagination">
+    <button type="button" id="prev-page-button" disabled>Previous</button>
+    <span id="pagination-info">Page 1 of 1</span>
+    <button type="button" id="next-page-button" disabled>Next</button>
 </nav>
 
 <template id="user-card-template">
