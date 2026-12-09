@@ -270,19 +270,18 @@ const hookBookingsAdmin = async () => {
         });
 
         listEl.appendChild(fragment);
-    };
-
-    const loadBookings = async () => {
+    };   
+    const loadBookings = async (page) => {
         if (loadingEl) {
             loadingEl.hidden = false;
         }
         showError('');
 
         try {
-            const response = await fetch('/api/bookings');
+            const response = await fetch(`/api/bookings?page=${page}&limit=10`);
             if (response.status === 401) {
                 window.location.href = '/login';
-                return;
+                return null;
             }
 
             if (!response.ok) {
@@ -292,9 +291,12 @@ const hookBookingsAdmin = async () => {
 
             const payload = await response.json();
             currentBookings = Array.isArray(payload) ? payload : payload.bookings || [];
+           
             renderBookings(currentBookings);
+            return payload;
         } catch (err) {
             showError(err.message || 'Unable to load bookings right now. Please try again in a moment.');
+            return null;
         } finally {
             if (loadingEl) {
                 loadingEl.hidden = true;
@@ -358,8 +360,45 @@ const hookBookingsAdmin = async () => {
             }
         });
     }
+    const getTotalPageNumber = (response) => response.pagination.totalPages;
+    const updatePaginationInfo = (currentPage,totalPage,element) => element.textContent = `page ${currentPage} of ${totalPage}`
+    const paginationInfoEl = document.querySelector(".pagination-info");
+    let userPageNumber = 0;
+    let totalPageNumber;
+    const navigateToPage = async(targetPage) => {
+          const response = await loadBookings(targetPage);
+          if(!response.errors){
+               totalPageNumber = getTotalPageNumber(response)
+               userPageNumber = targetPage;
+               updatePaginationInfo(userPageNumber,totalPageNumber,paginationInfoEl);
+          }
+    }
 
-    await loadBookings();
+    await navigateToPage(userPageNumber + 1)
+
+    document.querySelector(".pagination-controls").addEventListener("click",async(event) => {
+        const clickedElement  = event.target;
+        const userAction = clickedElement.closest("[data-action]")
+
+        if(!userAction) return;
+
+        const action = userAction.dataset.action;
+
+        if(action === 'previous'){
+            if(userPageNumber === 1){
+                return
+            }
+            else if(userPageNumber > 1) {
+                await navigateToPage(userPageNumber - 1)
+            }
+        }else if(action === 'next'){
+                if(userPageNumber  <  totalPageNumber){
+                    await navigateToPage(userPageNumber + 1)
+                }
+        }
+    })
+    
+
 };
 
 document.addEventListener('DOMContentLoaded', () => {

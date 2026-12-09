@@ -205,7 +205,8 @@
     },
     "/api/trips/{id}/schedules": {
       "get": {
-        "summary": "Get schedules for a trip (optionally filtered by month)",
+        "summary": "Get schedules for a trip by month",
+        "description": "Retrieves schedules associated with a specific trip, optionally filtered by month.",
         "tags": [
           "Schedules"
         ],
@@ -233,33 +234,125 @@
         ],
         "responses": {
           "200": {
-            "description": "Schedules retrieved successfully."
+            "description": "Successfully retrieved schedules"
           },
           "400": {
-            "description": "Invalid trip ID or month format."
+            "description": "Invalid data format"
+          },
+          "404": {
+            "description": "Trip not found"
           },
           "500": {
-            "description": "Internal server error."
+            "description": "Failed to fetch schedules"
+          }
+        }
+      }
+    },
+    "/api/trips": {
+      "get": {
+        "summary": "Get all railway trips",
+        "tags": [
+          "Trips"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved all trips"
+          },
+          "500": {
+            "description": "Failed to fetch trips"
           }
         }
       }
     },
     "/api/bookings": {
       "get": {
-        "summary": "Retrieve bookings for the authenticated user",
-        "description": "Returns all bookings for admin users, or bookings where the signed-in user's email matches a passenger.",
+        "summary": "Retrieve paginated bookings",
+        "description": "Returns bookings in paginated results of up to 10 records per page.\nAdmin users can retrieve all bookings, while non-admin users\ncan only retrieve bookings associated with their email address\nas a passenger.\nResults are sorted by creation date in descending order\n(newest first).\n",
         "tags": [
           "Bookings"
         ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number to retrieve."
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 10
+            },
+            "description": "Maximum number of bookings per page."
+          }
+        ],
         "responses": {
           "200": {
-            "description": "A JSON array of authorized booking objects"
+            "description": "Paginated bookings retrieved successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bookings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "Booking object."
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "example": 10
+                        },
+                        "totalItems": {
+                          "type": "integer",
+                          "example": 25
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "example": 3
+                        },
+                        "hasNextPage": {
+                          "type": "boolean",
+                          "example": true
+                        },
+                        "hasPreviousPage": {
+                          "type": "boolean",
+                          "example": false
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pagination parameters."
           },
           "401": {
-            "description": "Authentication required"
+            "description": "Authentication required."
           },
           "500": {
-            "description": "Server error while fetching bookings"
+            "description": "Server error while fetching bookings."
           }
         }
       }

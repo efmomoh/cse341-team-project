@@ -32,6 +32,15 @@ const getBookingById = async (bookingId) => {
   return Booking.findOne({ id: bookingId }).lean();
 };
 
+// const findBookingsByEmail = async (email) => {
+//   const emailPattern = new RegExp(`^${escapeRegex(email)}$`, 'i');
+//   return Booking.find({ 'passengers.email': emailPattern })
+//     .sort({ createdAt: -1 })
+//     .lean();
+// };
+
+
+
 const updateBookingById = async (bookingId, updates) => {
   return Booking.findOneAndUpdate(
     { id: bookingId },
@@ -44,6 +53,18 @@ const deleteBookingById = async (bookingId) => {
   return Booking.findOneAndDelete({ id: bookingId }).lean();
 };
 
+const getPaginatedBookings = async ({page, limit, sort, order,filter = {}}) => {
+  const skip  = (page - 1) * limit;
+  const sortOptions = {[sort]: order};
+
+  const [bookings, totalItems] = await Promise.all([
+    Booking.find(filter).sort(sortOptions).skip(skip).limit(limit).lean(),
+    Booking.countDocuments(filter)
+  ])
+
+  return {bookings, totalItems}
+} 
+
 export {
   createBooking,
   deleteBookingById,
@@ -52,4 +73,5 @@ export {
   getBookingById,
   getBookingsByPassengerEmail,
   updateBookingById,
+  getPaginatedBookings
 };

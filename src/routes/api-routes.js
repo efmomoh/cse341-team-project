@@ -177,18 +177,76 @@ router.get('/api/trips/:id/schedules', scheduleHandler);
  * @openapi
  * /api/bookings:
  *   get:
- *     summary: Retrieve bookings for the authenticated user
- *     description: Returns all bookings for admin users, or bookings where the signed-in user's email matches a passenger.
+ *     summary: Retrieve paginated bookings
+ *     description: |
+ *       Returns bookings in paginated results of up to 10 records per page.
+ *       Admin users can retrieve all bookings, while non-admin users
+ *       can only retrieve bookings associated with their email address
+ *       as a passenger.
+ *       Results are sorted by creation date in descending order
+ *       (newest first).
  *     tags:
  *       - Bookings
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number to retrieve.
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 10
+ *           default: 10
+ *         description: Maximum number of bookings per page.
  *     responses:
  *       200:
- *         description: A JSON array of authorized booking objects
+ *         description: Paginated bookings retrieved successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 bookings:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     description: Booking object.
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 10
+ *                     totalItems:
+ *                       type: integer
+ *                       example: 25
+ *                     totalPages:
+ *                       type: integer
+ *                       example: 3
+ *                     hasNextPage:
+ *                       type: boolean
+ *                       example: true
+ *                     hasPreviousPage:
+ *                       type: boolean
+ *                       example: false
+ *       400:
+ *         description: Invalid pagination parameters.
  *       401:
- *         description: Authentication required
+ *         description: Authentication required.
  *       500:
- *         description: Server error while fetching bookings
+ *         description: Server error while fetching bookings.
  */
+
 router.get('/api/bookings', requireApiLogin, getAllBookings);
 
 /**
@@ -309,6 +367,7 @@ router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
  *       500:
  *         description: Server error while deleting the booking
  */
+router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
 router.get('/api/bookings/:id', requireApiLogin, getBookingById);
 router.put('/api/bookings/:id', requireApiLogin, updateBooking);
 router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);

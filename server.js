@@ -7,6 +7,9 @@ import User from './src/models/schemas/users.js';
 const NODE_ENV = process.env.NODE_ENV?.toLowerCase() || 'production';
 const PORT = process.env.PORT || 3000;
 
+
+
+
 // Connect to MongoDB before accepting requests.
 await connectToDb();
 

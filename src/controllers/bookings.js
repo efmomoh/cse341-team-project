@@ -8,6 +8,7 @@ import {
   getBookingById as findBookingById,
   getBookingsByPassengerEmail as findBookingsByPassengerEmail,
   updateBookingById as modifyBookingById,
+  getPaginatedBookings
 } from '../models/bookings.js';
 
 const VALID_DAYS = [
@@ -23,6 +24,12 @@ const VALID_DAYS = [
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const isAdminUser = (user) => user?.role === 'admin';
+
+const normalizeEmail = (email) => {
+  const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const emailPattern = new RegExp(`^${escapeRegex(email)}$`, 'i');
+  return emailPattern;
+}
 
 const isPassengerOnBooking = (user, booking) => {
   const userEmail = String(user?.email || '').trim().toLowerCase();
@@ -193,12 +200,32 @@ const bookingsAdminPage = (req, res) => {
 // API Controller: Return all bookings for admin, or passenger-matched bookings for standard users
 const getAllBookings = async (req, res) => {
   try {
-    const bookings = isAdminUser(req.user)
-      ? await findAllBookings()
-      : await findBookingsByPassengerEmail(req.user.email);
+    
+    const queryOptions = parseQueryParams(req,res);
+    if(typeof queryOptions !== 'object'){
+       return queryOptions;
+    }
 
-    return res.status(200).json(bookings);
-  } catch {
+    if(!isAdminUser(req.user)){
+        queryOptions.filter = {'passengers.email': normalizeEmail(req.user.email)};
+    }
+
+    const {bookings,totalItems} = await getPaginatedBookings(queryOptions);
+
+    return res.status(200).json({
+      bookings: bookings,
+      pagination: {
+        page: queryOptions.page,
+        limit: queryOptions.limit,
+        totalItems,
+        totalPages: Math.ceil(totalItems/queryOptions.limit),
+        hasNextPage: queryOptions.page * queryOptions.limit < totalItems,
+        hasPreviousPage: queryOptions.page> 1
+      }
+    })
+    
+  } catch(error) {
+    console.error("error fetching bookings",error);
     return res.status(500).json({ error: 'Failed to fetch bookings' });
   }
 };
@@ -277,6 +304,35 @@ const deleteBooking = async (req, res) => {
     return res.status(500).json({ error: 'Failed to delete booking' });
   }
 };
+
+const parseValidInteger = (value,defaultValue) => {
+   if(value === undefined){
+         return defaultValue
+   }
+   const parsedValue = Number(value);
+   if(!Number.isInteger(parsedValue) || parsedValue < 1){
+       return null
+   }
+   return parsedValue;
+}
+
+const parseQueryParams =  (req,res) => {
+   const page = parseValidInteger(req.query.page,1);
+   const limit = parseValidInteger(req.query.limit,10);
+   
+   if(!page || !limit || limit > 10){
+     return res.status(400).json({
+      errors: {
+        field: "pagination",
+        message: "Limit and page must be valid positive integer. Maximum limit is 10"
+      }
+     })
+   }
+
+   const sort = "createdAt";
+   const order = -1;
+   return {page,limit,sort,order};
+}
 
 export {
   bookingPage,

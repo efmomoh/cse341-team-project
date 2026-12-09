@@ -149,7 +149,11 @@
     justify-content: flex-end;
     margin-top: 1rem;
 }
-
+.pagination-controls{
+    display: flex;
+    justify-content: space-evenly;
+    width: 100%;
+}
 @media (max-width: 768px) {
     .edit-passenger-row {
         grid-template-columns: 1fr;
