@@ -10,12 +10,54 @@ import { scheduleHandler } from '../controllers/schedules.js';
 import { getAllTrips, getTripById } from '../controllers/trips.js';
 import { register, login, logout } from '../controllers/auth.js';
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
+<<<<<<< HEAD
 import { updateUserValidationRule,updateUserHandler,deleteUserHandler, getAllUsersHandler, } from '../controllers/user-admin.js';
+=======
+import { getAllTicketClasses } from '../controllers/ticket-class.js';
+>>>>>>> feature-set-3-booking-admin-pr2
 
 const router = Router();
 
 /**
  * @openapi
+<<<<<<< HEAD
+=======
+ * /api/trips/{id}/schedules:
+ *   get:
+ *     summary: Get schedules for a trip by month
+ *     description: Retrieves schedules associated with a specific trip, optionally filtered by month.
+ *     tags:
+ *       - Schedules
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Unique trip identifier
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: month
+ *         required: false
+ *         description: Month number (1-12)
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 12
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved schedules
+ *       404:
+ *         description: Trip not found
+ *       400:
+ *         description: Invalid data format
+ *       500:
+ *         description: Failed to fetch schedules
+ */
+router.get('/api/trips/:id/schedules', scheduleHandler);
+
+/**
+ * @swagger
+>>>>>>> feature-set-3-booking-admin-pr2
  * /api/trips:
  *   get:
  *     summary: Get paginated, searchable, and filterable railway trips
@@ -141,6 +183,7 @@ router.get('/api/trips', getAllTrips);
  */
 router.get('/api/trips/:id', getTripById);
 
+<<<<<<< HEAD
 /**
  * @openapi
  * /api/trips/{id}/schedules:
@@ -175,6 +218,11 @@ router.get('/api/trips/:id/schedules', scheduleHandler);
 
 /**
  * @openapi
+=======
+
+/**
+ * @swagger
+>>>>>>> feature-set-3-booking-admin-pr2
  * /api/bookings:
  *   get:
  *     summary: Retrieve paginated bookings
@@ -250,6 +298,7 @@ router.get('/api/trips/:id/schedules', scheduleHandler);
 router.get('/api/bookings', requireApiLogin, getAllBookings);
 
 /**
+<<<<<<< HEAD
  * @openapi
  * /api/bookings/mine:
  *   get:
@@ -269,6 +318,9 @@ router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
 
 /**
  * @openapi
+=======
+ * @swagger
+>>>>>>> feature-set-3-booking-admin-pr2
  * /api/bookings/{id}:
  *   get:
  *     summary: Retrieve a single booking by its confirmation ID
@@ -366,13 +418,27 @@ router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
  *         description: Booking not found
  *       500:
  *         description: Server error while deleting the booking
+ * @openapi
+ * /api/bookings/mine:
+ *   get:
+ *     summary: Retrieve bookings for the logged-in user
+ *     description: Returns bookings belonging to the authenticated user.
+ *     tags:
+ *       - Bookings
+ *     responses:
+ *       200:
+ *         description: A JSON array of the authenticated user's booking objects.
+ *       401:
+ *         description: Unauthorized - user must be logged in.
+ *       500:
+ *         description: Server error while fetching user bookings.
  */
 router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
 router.get('/api/bookings/:id', requireApiLogin, getBookingById);
 router.put('/api/bookings/:id', requireApiLogin, updateBooking);
 router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
 
-// Register account
+// Authentication API routes
 router.post('/api/auth/register', register);
 
 // Login
@@ -465,6 +531,8 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
  *         description: Internal server error
  */
 router.get('/api/users',requireApiLogin,getAllUsersHandler);
+// route to getAllTicketClass
+router.get('/api/ticketclass',requireApiLogin,getAllTicketClasses)
 
 // update user
 router.put('/api/users/:id',requireApiLogin,updateUserValidationRule,updateUserHandler);

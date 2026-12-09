@@ -10,7 +10,17 @@
         <% } %>
     </p>
 </section>
-
+ <section class="query">
+    <p>Select filter</p>
+    <p id="query-notify"></p>
+    <select name="ticketclass" id="ticketclass">
+        <option value="" selected>--select a ticket class --</option>
+    </select>
+    <label for="month">Select month<input type="month" name="month" id="month"></label>
+    <label for="year">Select Year <input type="number" min="2026" placeholder="YYYY" id="year"></label> 
+    <button id="filter">Filter</button>
+    <button id="clear-filter">Clear filter</button>
+</section>
 <section class="bookings-admin">
     <div class="bookings-state bookings-feedback" id="bookings-feedback" hidden></div>
     <div class="bookings-state" id="bookings-loading">Loading bookings...</div>
@@ -129,6 +139,7 @@
         </div>
     </template>
 </section>
+
 <div class="pagination-controls">
     <button data-action="previous">Previous</button>
     <p class="pagination-info"></p>

@@ -159,3 +159,117 @@
         grid-template-columns: 1fr;
     }
 }
+/* =========================================
+   QUERY FILTER
+========================================= */
+
+.query {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    margin-block: var(--space-lg);
+
+    background-color: var(--clr-surface);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+/* Heading */
+
+.query p {
+    flex-basis: 100%;
+    margin: 0;
+    padding-bottom: var(--space-sm);
+    border-bottom: 1px solid var(--clr-border-light);
+}
+
+/* Notification */
+
+#query-notify {
+    display: none;
+    flex-basis: 100%;
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-sm);
+}
+
+#query-notify:not(:empty) {
+    display: block;
+    background-color: var(--clr-primary-pale);
+    color: var(--clr-text-primary);
+    border: 1px solid var(--clr-primary-light);
+}
+
+/* Select and input fields */
+
+.query select,
+.query input {
+    min-width: 0;
+    width: 100%;
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--clr-surface);
+    color: var(--clr-text-primary);
+    font: inherit;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.query select:focus,
+.query input:focus {
+    outline: none;
+    border-color: var(--clr-primary);
+    box-shadow: 0 0 0 3px var(--clr-primary-secondary);
+}
+
+/* Labels */
+
+.query label {
+    display: flex;
+    flex: 1 1 180px;
+    flex-direction: column;
+    gap: var(--space-xs);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--clr-text-secondary);
+}
+
+/* Ticket class select */
+
+#ticketclass {
+    flex: 1 1 200px;
+    cursor: pointer;
+}
+
+/* Filter buttons */
+
+.query button {
+    padding: var(--space-sm) var(--space-lg);
+    white-space: nowrap;
+    box-shadow: none;
+}
+
+#filter {
+    background-color: var(--clr-primary);
+    color: white;
+}
+
+#filter:hover {
+    background-color: var(--clr-primary-light);
+}
+
+#clear-filter {
+    background-color: var(--clr-surface-alt);
+    color: var(--clr-text-secondary);
+    border: 1px solid var(--clr-border);
+}
+
+#clear-filter:hover {
+    background-color: var(--clr-border-light);
+}
+
+

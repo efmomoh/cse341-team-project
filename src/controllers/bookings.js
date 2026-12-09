@@ -10,6 +10,7 @@ import {
   updateBookingById as modifyBookingById,
   getPaginatedBookings
 } from '../models/bookings.js';
+import { getAllTicketClasses } from '../models/ticket-class.js';
 
 const VALID_DAYS = [
   'monday',
@@ -201,13 +202,14 @@ const bookingsAdminPage = (req, res) => {
 const getAllBookings = async (req, res) => {
   try {
     
-    const queryOptions = parseQueryParams(req,res);
-    if(typeof queryOptions !== 'object'){
-       return queryOptions;
+    const queryOptions = await parseQueryParams(req);
+
+    if(queryOptions.errors){
+       return res.status(400).json(queryOptions.errors)
     }
 
     if(!isAdminUser(req.user)){
-        queryOptions.filter = {'passengers.email': normalizeEmail(req.user.email)};
+        queryOptions.filter["passengers.email"] =  normalizeEmail(req.user.email);
     }
 
     const {bookings,totalItems} = await getPaginatedBookings(queryOptions);
@@ -220,7 +222,9 @@ const getAllBookings = async (req, res) => {
         totalItems,
         totalPages: Math.ceil(totalItems/queryOptions.limit),
         hasNextPage: queryOptions.page * queryOptions.limit < totalItems,
-        hasPreviousPage: queryOptions.page> 1
+        hasPreviousPage: queryOptions.page> 1,
+        month: req.query.month? Number(req.query.month) : null,
+        year: req.query.year? Number(req.query.year) : null
       }
     })
     
@@ -315,23 +319,67 @@ const parseValidInteger = (value,defaultValue) => {
    }
    return parsedValue;
 }
+const errorMessage =  (field, message) => {
+  return {
+    errors: {
+      field: field,
+      message: message
+    }
+  }
+}
 
-const parseQueryParams =  (req,res) => {
+const parseQueryParams =  async(req) => {
+
    const page = parseValidInteger(req.query.page,1);
    const limit = parseValidInteger(req.query.limit,10);
+   const ticketClass = req.query.ticketClass?? null;
+   let month = req.query.month?? null;
+   let year  =  req.query.year ?? null;
+
    
    if(!page || !limit || limit > 10){
-     return res.status(400).json({
-      errors: {
-        field: "pagination",
-        message: "Limit and page must be valid positive integer. Maximum limit is 10"
-      }
-     })
+     return errorMessage("pagination","Limit and page must be valid positive integer. Maximum limit is 10")
    }
 
    const sort = "createdAt";
    const order = -1;
-   return {page,limit,sort,order};
+   const filter = {}
+
+   if(ticketClass){
+     const fetchedTicketClass = await getAllTicketClasses();
+     const knownTicketClass = fetchedTicketClass.map( t => t.class);
+     if(!knownTicketClass.includes(ticketClass)) return errorMessage("ticketClass", "Provide a valid ticket class")
+     filter.ticketClass  = ticketClass;
+   }
+
+   if((month && !year) || (year && !month)){
+       return errorMessage("Filter","Month and year should be provided, and must be valid integers. Year starts from 2026, and month 1-12")
+    }
+ 
+   if(month){ 
+        if(month.trim() === '') return errorMessage("month","month cannot be null")
+        if(Number.isNaN(Number(month))) return errorMessage("month", "month should be a valid positive integer")
+        month = Number(month);
+        if(!Number.isInteger(month)) return errorMessage("month","Month must be a valid integer");
+        if(month < 1 || month > 12)  return errorMessage("month","month should be between 1 and 12");
+   }
+
+   if(year){
+     if(year.trim() === '') return errorMessage("year","year cannot be null")
+    if(Number.isNaN(Number(year)))  return errorMessage("year", "year should be a valid positive integer")
+    year = Number(year);
+    if(!Number.isInteger(year)) return errorMessage("year", "year should be a valid integer")
+    if(year < 2026) return errorMessage("year", 'Year starts at 2026')
+   }
+
+    if(month && year){
+     filter.createdAt = {
+        $gte: new Date(Date.UTC(year, month - 1, 1)),
+        $lt : new Date(Date.UTC(year, month, 1))
+       }
+   }
+
+   return {page,limit,sort,order,filter};
 }
 
 export {

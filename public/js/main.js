@@ -84,6 +84,45 @@ const hookBookingsAdmin = async () => {
     const editCancelBtn = document.getElementById('edit-booking-cancel');
     const editErrorEl = document.getElementById('edit-booking-error');
 
+    // 
+    const monthEl = document.querySelector('#month');
+    const yearEl = document.querySelector('#year');
+    const ticketEl = document.querySelector('#ticketclass');
+    const filter = document.querySelector("#filter")
+    const clearFilter = document.querySelector("#clear-filter")
+    let userPageNumber = 0;
+    let totalPageNumber;
+
+    const getTotalPageNumber = (response) => response.pagination.totalPages;
+    const updatePaginationInfo = (currentPage,totalPage,element) => element.textContent = `page ${currentPage} of ${totalPage}`
+    const paginationInfoEl = document.querySelector(".pagination-info");
+    
+    const navigateToPage = async(targetPage,querystring) => {
+         let response;
+         if(!querystring){
+           response  =  await loadBookings(targetPage);
+         }else{
+            response = await loadBookings(targetPage,querystring)
+         }         
+          if(!response.errors){
+               totalPageNumber = getTotalPageNumber(response)
+               userPageNumber = targetPage;
+               updatePaginationInfo(userPageNumber,totalPageNumber,paginationInfoEl);
+          }
+    }
+
+    filter.addEventListener("click",async()=> {
+        const queryObject = extractQueryParams(monthEl,yearEl,ticketEl)
+         const queryString = new URLSearchParams(queryObject).toString();
+         await navigateToPage(userPageNumber,queryString);
+    })
+    clearFilter.addEventListener("click",async() => {
+        monthEl.value = "";
+        yearEl.value = "";
+        ticketEl.value = "";
+        await navigateToPage(userPageNumber);
+        clearFilter.disabled   = true;
+    })
     let currentBookings = [];
 
     const showFeedback = (message) => {
@@ -271,14 +310,15 @@ const hookBookingsAdmin = async () => {
 
         listEl.appendChild(fragment);
     };   
-    const loadBookings = async (page) => {
+    const loadBookings = async (page,queryString) => {
         if (loadingEl) {
             loadingEl.hidden = false;
         }
         showError('');
 
         try {
-            const response = await fetch(`/api/bookings?page=${page}&limit=10`);
+            const url = queryString ? `/api/bookings?page=${page}&limit=10&${queryString} `: `/api/bookings?page=${page}&limit=10`
+            const response = await fetch(url);
             if (response.status === 401) {
                 window.location.href = '/login';
                 return null;
@@ -353,28 +393,76 @@ const hookBookingsAdmin = async () => {
                 }
 
                 closeEditPanel();
-                await loadBookings();
+                await navigateToPage(userPageNumber)
                 showFeedback(`Booking ${bookingId} was updated.`);
             } catch (err) {
                 showEditError(err.message || 'Unable to save booking changes.');
             }
         });
     }
-    const getTotalPageNumber = (response) => response.pagination.totalPages;
-    const updatePaginationInfo = (currentPage,totalPage,element) => element.textContent = `page ${currentPage} of ${totalPage}`
-    const paginationInfoEl = document.querySelector(".pagination-info");
-    let userPageNumber = 0;
-    let totalPageNumber;
-    const navigateToPage = async(targetPage) => {
-          const response = await loadBookings(targetPage);
-          if(!response.errors){
-               totalPageNumber = getTotalPageNumber(response)
-               userPageNumber = targetPage;
-               updatePaginationInfo(userPageNumber,totalPageNumber,paginationInfoEl);
-          }
+    
+   
+    
+
+    const getTicketClass = async() => {
+        try {
+            const response = await fetch('/api/ticketclass');
+            if(!response.ok){
+                  return "Unable to load data, try again later";
+            }
+            return await response.json();
+        } catch (error) {
+            console.log("An error occured while fetching ticket class", error)
+            return "An error occured";
+        }
     }
 
+    const renderTickets = async() => {
+        const ticket = await getTicketClass();
+        if(ticket.ticketClass){
+           ticket.ticketClass.forEach( t => {
+             const option =  document.createElement('option');
+             option.value = t.class;
+             option.textContent = t.class;
+             ticketEl.appendChild(option);
+           })
+        }
+    }
+
+  const extractQueryParams = (monthEl, yearEl, ticketEl) => {
+  const queryParams = {};
+
+  if (ticketEl.value !== "") {
+    queryParams.ticketClass = ticketEl.value;
+  }
+
+  const year = yearEl.value.trim();
+  const monthInput = monthEl.value;
+  const month = monthInput ? Number(monthInput.split("-")[1]) : null;
+
+  // Validate that month and year are either both filled or both empty
+  if ((year && !month) || (month && !year)) {
+    const notify = document.querySelector("#query-notify");
+    notify.textContent = !year ? "Enter a year" : "Select a month to proceed";
+
+    setTimeout(() => {
+      notify.textContent = "";
+    }, 5000);
+
+    return null; 
+  }
+
+  if (year && month) {
+    queryParams.year = Number(year);
+    queryParams.month = month;
+  }
+
+  return queryParams;
+};
+
+    
     await navigateToPage(userPageNumber + 1)
+    await renderTickets();
 
     document.querySelector(".pagination-controls").addEventListener("click",async(event) => {
         const clickedElement  = event.target;
