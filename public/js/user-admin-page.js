@@ -1,3 +1,11 @@
+const paginationState = {
+    page: 1,
+    limit: 10,
+    sort: 'username',
+    order: 'asc',
+    totalItems: 0,
+    totalPages: 0
+};
 
 async function init(){
 
@@ -14,6 +22,26 @@ populatePage(allUsersMap,userCardContainer,userTemplate,message,messageContainer
 document.querySelector(".clear-message").addEventListener('click', () => {
    clearMessage(message,messageContainer);
 });
+const prevBtn = document.querySelector('#prev-page-btn');
+const nextBtn = document.querySelector('#next-page-btn');
+
+if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+        if (paginationState.page > 1) {
+            paginationState.page -= 1;
+            populatePage(allUsersMap, userCardContainer, userTemplate, message, messageContainer);
+        }
+    });
+}
+
+if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+        if (paginationState.page < paginationState.totalPages) {
+            paginationState.page += 1;
+            populatePage(allUsersMap, userCardContainer, userTemplate, message, messageContainer);
+        }
+    });
+}
 
 userCardContainer.addEventListener('click', async(event) => {
     const clickedElement = event.target;
@@ -61,44 +89,83 @@ init();
 
 
 // fn's
-async function populatePage(allUsers,userCardContainer,userTemplate,message,messageContainer){
-try {
-    const getUserRoute = '/api/users/';
-    const response = await fetchData(getUserRoute, 'GET');
 
-    if(response.status === 401){
-        window.location.href = '/login';
-    }
+async function populatePage(allUsers, userCardContainer, userTemplate, message, messageContainer) {
+    try {
+        const params = new URLSearchParams({
+            page: String(paginationState.page),
+            limit: String(paginationState.limit),
+            sort: paginationState.sort,
+            order: paginationState.order
+        });
 
-    else if(response.status === 500){
-        window.location.href = '/errors/500';
-    }
+        const response = await fetchData(`/api/users?${params.toString()}`, 'GET');
 
-    else if(response.status === 404){
-        window.location.href = '/errors/404';
-    }
-
-    else if(response.status === 200) {
-
-        if(!response.data || response.data.length === 0){
-            message.textContent = "No users found";
+        if (response.status === 401) {
+            window.location.href = '/login';
+            return;
+        }
+        if (response.status === 500) {
+            window.location.href = '/errors/500';
+            return;
+        }
+        if (response.status === 404) {
+            window.location.href = '/errors/404';
+            return;
+        }
+        if (response.status === 400) {
+            message.textContent = response.data?.message || 'Invalid pagination parameters.';
             messageContainer.classList.add('show');
             return;
         }
 
-        if(Array.isArray(response.data)){
-            LoadUser(allUsers,response.data,true);
-        }else{
-            LoadUser(allUsers,response.data);
+        if (response.status === 200) {
+            const users = Array.isArray(response.data?.users) ? response.data.users : [];
+            const meta = response.data?.pagination || {
+                page: paginationState.page,
+                limit: paginationState.limit,
+                totalItems: users.length,
+                totalPages: users.length > 0 ? 1 : 0
+            };
+
+            paginationState.page = meta.page ?? 1;
+            paginationState.limit = meta.limit ?? 10;
+            paginationState.totalItems = meta.totalItems ?? users.length;
+            paginationState.totalPages = meta.totalPages ?? 0;
+
+            allUsers.clear();
+
+            if (users.length === 0) {
+                userCardContainer.replaceChildren();
+                message.textContent = 'No users found';
+                messageContainer.classList.add('show');
+                updatePaginationControls();
+                return;
+            }
+
+            clearMessage(message, messageContainer);
+            LoadUser(allUsers, users, true);
+            renderData(allUsers, userCardContainer, userTemplate);
+            updatePaginationControls();
         }
-        renderData(allUsers,userCardContainer,userTemplate);
+    } catch (error) {
+        console.error('Failed to populate page:', error);
     }
 }
-catch(error){
-    console.error("Failed to populate page:", error);
-}
 
-};
+function updatePaginationControls() {
+    const infoEl = document.querySelector('#pagination-info');
+    const prevBtn = document.querySelector('#prev-page-btn');
+    const nextBtn = document.querySelector('#next-page-btn');
+
+    if (!infoEl || !prevBtn || !nextBtn) return;
+
+    const displayPage = paginationState.totalPages === 0 ? 0 : paginationState.page;
+    infoEl.textContent = `Page ${displayPage} of ${paginationState.totalPages} (${paginationState.totalItems} total)`;
+
+    prevBtn.disabled = paginationState.page <= 1 || paginationState.totalPages === 0;
+    nextBtn.disabled = paginationState.page >= paginationState.totalPages || paginationState.totalPages === 0;
+}
 
 function LoadUser(allUsers,userData,isArray = false){
    if(!isArray){
