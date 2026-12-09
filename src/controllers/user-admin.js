@@ -131,8 +131,13 @@ const getAllUsersHandler = async (req, res) => {
     }
 
     const roleSession = req.session?.user?.role?.toLowerCase();
-    const page = Number(req.query.page ?? 1);
-    const limit = Number(req.query.limit ?? 10);
+    const parsedPage = Number(req.query.page);
+    const parsedLimit = Number(req.query.limit);
+    const page = Number.isInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+    const limit =
+      Number.isInteger(parsedLimit) && parsedLimit >= 1 && parsedLimit <= 100
+        ? parsedLimit
+        : 10;
     const sort = req.query.sort ?? "username";
     const order = req.query.order ?? "asc";
     const roleFilter = req.query.role;
