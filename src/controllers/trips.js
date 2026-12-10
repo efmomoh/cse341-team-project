@@ -5,6 +5,8 @@ import {
     // getAllTrips as findAllTrips
 } from '../models/trips.js';
 
+import { getStationById as findStationById } from '../models/stations.js';
+
 // Supported sorting fields
 const allowedSortFields = [
     'name',
@@ -244,7 +246,16 @@ export async function getTripById(req, res) {
             });
         }
 
-        return res.status(200).json(trip);
+        const [originStation, destinationStation] = await Promise.all([
+            findStationById(trip.startStation),
+            findStationById(trip.endStation)
+        ]);
+
+        return res.status(200).json({
+            ...trip,
+            originStation: originStation || null,
+            destinationStation: destinationStation || null
+        });
 
     } catch (error) {
         console.error('Error fetching trip:', error);
