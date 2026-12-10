@@ -50,7 +50,9 @@ export async function getPaginatedTrains({
     queryFilter.type = new RegExp(`^${escapeRegex(type)}$`, 'i');
   }
 
-  const sortOrder = TRAIN_SORT_OPTIONS[sort] || TRAIN_SORT_OPTIONS.name_asc;
+const sortOrder = Object.hasOwn(TRAIN_SORT_OPTIONS, sort)
+    ? TRAIN_SORT_OPTIONS[sort]
+    : TRAIN_SORT_OPTIONS.name_asc;
 
   const [trains, totalItems] = await Promise.all([
     Train.find(queryFilter)

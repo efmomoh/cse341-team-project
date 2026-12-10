@@ -1,0 +1,361 @@
+/* =========================================
+   USER ADMIN PAGE
+========================================= */
+
+body:has(#user-cards-container) main {
+    max-width: 1300px;
+    margin-inline: auto;
+}
+
+/* Page heading */
+body:has(#user-cards-container) h1 {
+    margin-bottom: var(--space-xl);
+    padding-bottom: var(--space-md);
+    border-bottom: 2px solid var(--clr-border);
+}
+
+/* =========================================
+   SEARCH & ROLE FILTERS
+========================================= */
+
+body:has(#user-cards-container) #user-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-md) var(--space-lg);
+    padding: var(--space-lg);
+    margin-bottom: var(--space-lg);
+    background-color: var(--clr-surface);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+body:has(#user-cards-container) .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    min-width: 190px;
+}
+
+body:has(#user-cards-container) .filter-group:first-child {
+    flex: 1 1 280px;
+}
+
+body:has(#user-cards-container) .filter-group label {
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--clr-text-secondary);
+}
+
+body:has(#user-cards-container) #user-search-input,
+body:has(#user-cards-container) #user-role-filter {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--space-sm) var(--space-md);
+    font-size: var(--font-size-sm);
+    color: var(--clr-text-primary);
+    background-color: var(--clr-surface-alt);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-sm);
+    box-sizing: border-box;
+}
+
+body:has(#user-cards-container) #user-search-input:focus,
+body:has(#user-cards-container) #user-role-filter:focus {
+    outline: none;
+    background-color: var(--clr-surface);
+    border-color: var(--clr-primary);
+    box-shadow: 0 0 0 3px var(--clr-primary-secondary);
+}
+
+body:has(#user-cards-container) #clear-filters-button {
+    min-height: 2.75rem;
+    padding: var(--space-sm) var(--space-lg);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+    box-shadow: none;
+}
+
+/* =========================================
+   NOTIFICATION MESSAGE
+========================================= */
+
+#message-container {
+    display: none;
+    position: relative;
+    padding: var(--space-md) var(--space-xl) var(--space-md) var(--space-md);
+    margin-bottom: var(--space-lg);
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    font-size: var(--font-size-sm);
+}
+
+#message-container.show {
+    display: block;
+    background-color: var(--clr-primary-pale);
+    color: var(--clr-text-primary);
+    border-color: var(--clr-primary-light);
+}
+
+#message {
+    margin: 0;
+}
+
+.clear-message {
+    position: absolute;
+    top: 50%;
+    right: var(--space-md);
+    transform: translateY(-50%);
+    font-size: 2.4rem;
+    cursor: pointer;
+    color: var(--clr-text-secondary);
+}
+
+.clear-message:hover {
+    color: var(--clr-text-primary);
+}
+
+/* =========================================
+   USER CARDS CONTAINER
+========================================= */
+
+#user-cards-container {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(min(100%, 280px), 1fr)
+    );
+    gap: var(--space-lg);
+    padding-block: var(--space-md);
+}
+
+/* =========================================
+   USER CARD
+========================================= */
+
+.user-card {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-lg);
+    background-color: var(--clr-surface);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.user-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+}
+
+/* Card Header */
+
+.user-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-lg);
+    padding-bottom: var(--space-md);
+    border-bottom: 1px solid var(--clr-border-light);
+}
+
+.user-label {
+    display: block;
+    margin-bottom: var(--space-xs);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--clr-text-muted);
+}
+
+.user-id {
+    margin: 0;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+    font-weight: 400;
+    color: var(--clr-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+/* =========================================
+   USER INFORMATION
+========================================= */
+
+.user-specs {
+    display: grid;
+    gap: var(--space-sm);
+    margin: 0 0 var(--space-lg);
+}
+
+.spec-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xxs);
+    padding: var(--space-sm);
+    background-color: var(--clr-surface-alt);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--clr-border-light);
+}
+
+.spec-item dt {
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--clr-text-muted);
+}
+
+.spec-item dd {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--clr-text-primary);
+    overflow-wrap: anywhere;
+}
+
+/* =========================================
+   CARD ACTIONS
+========================================= */
+
+.user-card-footer {
+    display: flex;
+    gap: var(--space-sm);
+    margin-top: auto;
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--clr-border-light);
+}
+
+.user-card-footer button {
+    flex: 1;
+    padding: var(--space-sm);
+    font-size: var(--font-size-sm);
+    box-shadow: none;
+}
+
+.user-edit-button {
+    background-color: var(--clr-primary);
+    color: white;
+}
+
+.user-edit-button:hover {
+    background-color: var(--clr-primary-light);
+}
+
+.user-delete-button {
+    background-color: #f8e6e4;
+    color: #963e36;
+    border: 1px solid #e9c3be;
+}
+
+.user-delete-button:hover {
+    background-color: #efd1cd;
+    color: #762c26;
+}
+
+/* =========================================
+   USER EDIT FORM
+========================================= */
+
+.user-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    background-color: var(--clr-surface);
+    border: 1px solid var(--clr-primary-light);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    grid-column: 1 / -1;
+    max-width: 600px;
+    width: 100%;
+    margin-inline: auto;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+}
+
+.form-group label {
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    color: var(--clr-text-secondary);
+}
+
+.user-form input {
+    width: 100%;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-sm);
+}
+
+.user-form input:focus {
+    outline: none;
+    border-color: var(--clr-primary);
+    box-shadow: 0 0 0 3px var(--clr-primary-secondary);
+}
+
+.user-form button {
+    width: 100%;
+}
+
+.user-form button[type="submit"] {
+    background-color: var(--clr-primary);
+}
+
+.user-form .user-cancel-button {
+    background-color: var(--clr-surface-alt);
+    color: var(--clr-text-secondary);
+    border: 1px solid var(--clr-border);
+    box-shadow: none;
+}
+
+.user-form .user-cancel-button:hover {
+    background-color: var(--clr-border-light);
+}
+
+/* =========================================
+   RESPONSIVENESS
+========================================= */
+
+@media (max-width: 600px) {
+
+    body:has(#user-cards-container) h1 {
+        font-size: var(--font-size-2xl);
+    }
+
+    body:has(#user-cards-container) #user-filters {
+        padding: var(--space-md);
+    }
+
+    body:has(#user-cards-container) .filter-group,
+    body:has(#user-cards-container) .filter-group:first-child {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    body:has(#user-cards-container) #clear-filters-button {
+        width: 100%;
+    }
+
+    #user-cards-container {
+        grid-template-columns: 1fr;
+        gap: var(--space-md);
+    }
+
+    .user-card {
+        padding: var(--space-md);
+    }
+
+    .user-card-footer {
+        flex-direction: column;
+    }
+
+    .user-form {
+        padding: var(--space-md);
+    }
+}

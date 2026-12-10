@@ -188,8 +188,20 @@ describe('GET /api/trains', () => {
     expect(badFilterAndSort.status).toBe(400);
     expect(badFilterAndSort.body.details).toHaveLength(2);
 
-    const longSearch = await request(app).get(`/api/trains?search=${'a'.repeat(101)}`);
+const longSearch = await request(app).get(`/api/trains?search=${'a'.repeat(101)}`);
     expect(longSearch.status).toBe(400);
     expect(longSearch.body.details).toContain('search must be 100 characters or fewer.');
+
+    const badType = await request(app).get('/api/trains?type=Steam%24Excursion!');
+    expect(badType.status).toBe(400);
+    expect(badType.body.details).toContain(
+      'type must be 60 characters or fewer and contain only letters, numbers, spaces, or hyphens.'
+    );
+
+    const longType = await request(app).get(`/api/trains?type=${'a'.repeat(61)}`);
+    expect(longType.status).toBe(400);
+    expect(longType.body.details).toContain(
+      'type must be 60 characters or fewer and contain only letters, numbers, spaces, or hyphens.'
+    );
   });
 });

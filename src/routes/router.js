@@ -1,15 +1,10 @@
 import { Router } from 'express';
-import swaggerUi from 'swagger-ui-express';
-import swaggerDocument from '../../swagger.json' with { type: 'json' };
 import ejsRoutes from './ejs-routes.js';
 import apiRoutes from './api-routes.js';
 import { trainsPage } from './trains.js';
 import { homePage, aboutPage, testErrorPage } from './index.js';
 
 const router = Router();
-
-// Swagger API documentation
-router.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // Home page
 router.get('/', homePage);
@@ -20,10 +15,10 @@ router.get('/about', aboutPage);
 // Trains page
 router.get('/trains', trainsPage);
 
-// API routes (/api/trips, /api/bookings, /api/trains, /api/auth)
+// API routes (/api/trips, /api/bookings, /api/trains, /api/users, /api/auth)
 router.use('/', apiRoutes);
 
-// EJS routes (/trips, /bookings-admin, booking workflow)
+// EJS routes (/trips, /bookings-admin, /login, /register, /admin/dashboard)
 router.use('/', ejsRoutes);
 
 // Test 500 error page

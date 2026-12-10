@@ -24,23 +24,26 @@ const parseTrainQueryParams = (query) => {
 
   if (query.page !== undefined && query.page !== '') {
     const rawPage = String(query.page).trim();
-    if (!/^\d+$/.test(rawPage) || Number(rawPage) < 1) {
+    const parsedPage = Number(rawPage);
+    if (!/^\d+$/.test(rawPage) || !Number.isSafeInteger(parsedPage) || parsedPage < 1) {
       errors.push('page must be a positive integer.');
     } else {
-      page = Number(rawPage);
+      page = parsedPage;
     }
   }
 
   if (query.limit !== undefined && query.limit !== '') {
     const rawLimit = String(query.limit).trim();
+    const parsedLimit = Number(rawLimit);
     if (
       !/^\d+$/.test(rawLimit) ||
-      Number(rawLimit) < 1 ||
-      Number(rawLimit) > MAX_LIMIT
+      !Number.isSafeInteger(parsedLimit) ||
+      parsedLimit < 1 ||
+      parsedLimit > MAX_LIMIT
     ) {
       errors.push(`limit must be an integer between 1 and ${MAX_LIMIT}.`);
     } else {
-      limit = Number(rawLimit);
+      limit = parsedLimit;
     }
   }
 

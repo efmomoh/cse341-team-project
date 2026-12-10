@@ -2,8 +2,15 @@ import app from './app.js';
 import { connectToDb } from './src/db/connect.js';
 import User from './src/models/schemas/users.js';
 
+
+
 const NODE_ENV = process.env.NODE_ENV?.toLowerCase() || 'production';
 const PORT = process.env.PORT || 3000;
+
+
+ import dns from "node:dns/promises";
+ dns.setServers(["1.1.1.1", "8.8.8.8"]);
+
 
 // Connect to MongoDB before accepting requests.
 await connectToDb();
