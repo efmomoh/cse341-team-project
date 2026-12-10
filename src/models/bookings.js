@@ -44,39 +44,25 @@ const deleteBookingById = async (bookingId) => {
   return Booking.findOneAndDelete({ id: bookingId }).lean();
 };
 
-
-
-const updateBookingById = async (bookingId, updates) => {
-  return Booking.findOneAndUpdate(
-    { id: bookingId },
-    { $set: updates },
-    { new: true, runValidators: true }
-  ).lean();
-};
-
-const deleteBookingById = async (bookingId) => {
-  return Booking.findOneAndDelete({ id: bookingId }).lean();
-};
-
-const getPaginatedBookings = async ({page, limit, sort, order,filter = {}}) => {
-  const skip  = (page - 1) * limit;
-  const sortOptions = {[sort]: order};
+const getPaginatedBookings = async ({ page, limit, sort, order, filter = {} }) => {
+  const skip = (page - 1) * limit;
+  const sortOptions = { [sort]: order };
 
   const [bookings, totalItems] = await Promise.all([
     Booking.find(filter).sort(sortOptions).skip(skip).limit(limit).lean(),
-    Booking.countDocuments(filter)
-  ])
+    Booking.countDocuments(filter),
+  ]);
 
-  return {bookings, totalItems}
-} 
+  return { bookings, totalItems };
+};
 
 export {
   createBooking,
   deleteBookingById,
+  findBookingsByEmail,
   getAllBookings,
   getBookingById,
   getBookingsByPassengerEmail,
+  getPaginatedBookings,
   updateBookingById,
-  findBookingsByEmail,
-  getPaginatedBookings
 };

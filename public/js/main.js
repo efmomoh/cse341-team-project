@@ -84,45 +84,47 @@ const hookBookingsAdmin = async () => {
     const editCancelBtn = document.getElementById('edit-booking-cancel');
     const editErrorEl = document.getElementById('edit-booking-error');
 
-    // 
     const monthEl = document.querySelector('#month');
     const yearEl = document.querySelector('#year');
     const ticketEl = document.querySelector('#ticketclass');
-    const filter = document.querySelector("#filter")
-    const clearFilter = document.querySelector("#clear-filter")
+    const filter = document.querySelector('#filter');
+    const clearFilter = document.querySelector('#clear-filter');
     let userPageNumber = 0;
     let totalPageNumber;
 
     const getTotalPageNumber = (response) => response.pagination.totalPages;
-    const updatePaginationInfo = (currentPage,totalPage,element) => element.textContent = `page ${currentPage} of ${totalPage}`
-    const paginationInfoEl = document.querySelector(".pagination-info");
-    
-    const navigateToPage = async(targetPage,querystring) => {
-         let response;
-         if(!querystring){
-           response  =  await loadBookings(targetPage);
-         }else{
-            response = await loadBookings(targetPage,querystring)
-         }         
-          if(!response.errors){
-               totalPageNumber = getTotalPageNumber(response)
-               userPageNumber = targetPage;
-               updatePaginationInfo(userPageNumber,totalPageNumber,paginationInfoEl);
-          }
-    }
+    const updatePaginationInfo = (currentPage, totalPage, element) => {
+        element.textContent = `page ${currentPage} of ${totalPage}`;
+    };
+    const paginationInfoEl = document.querySelector('.pagination-info');
 
-    filter.addEventListener("click",async()=> {
-        const queryObject = extractQueryParams(monthEl,yearEl,ticketEl)
-         const queryString = new URLSearchParams(queryObject).toString();
-         await navigateToPage(userPageNumber,queryString);
-    })
-    clearFilter.addEventListener("click",async() => {
-        monthEl.value = "";
-        yearEl.value = "";
-        ticketEl.value = "";
+    const navigateToPage = async (targetPage, querystring) => {
+        let response;
+        if (!querystring) {
+            response = await loadBookings(targetPage);
+        } else {
+            response = await loadBookings(targetPage, querystring);
+        }
+        if (response && !response.errors) {
+            totalPageNumber = getTotalPageNumber(response);
+            userPageNumber = targetPage;
+            updatePaginationInfo(userPageNumber, totalPageNumber, paginationInfoEl);
+        }
+    };
+
+    filter.addEventListener('click', async () => {
+        const queryObject = extractQueryParams(monthEl, yearEl, ticketEl);
+        const queryString = new URLSearchParams(queryObject).toString();
+        await navigateToPage(userPageNumber, queryString);
+    });
+
+    clearFilter.addEventListener('click', async () => {
+        monthEl.value = '';
+        yearEl.value = '';
+        ticketEl.value = '';
         await navigateToPage(userPageNumber);
-        clearFilter.disabled   = true;
-    })
+        clearFilter.disabled = true;
+    });
 
     let currentBookings = [];
 
@@ -158,66 +160,6 @@ const hookBookingsAdmin = async () => {
             showEditError('A booking can have at most 8 passengers.');
             return;
         }
-        editErrorEl.textContent = message;
-        editErrorEl.hidden = !message;
-    };
-
-    const addPassengerRow = (passenger = {}) => {
-        if (!editPassengersContainer || !editPassengerTemplate) {
-            return;
-        }
-        if (editPassengersContainer.children.length >= 8) {
-            showEditError('A booking can have at most 8 passengers.');
-            return;
-        }
-
-        const rowFragment = editPassengerTemplate.content.cloneNode(true);
-        rowFragment.querySelector('[data-passenger-field="firstName"]').value = passenger.firstName || '';
-        rowFragment.querySelector('[data-passenger-field="lastName"]').value = passenger.lastName || '';
-        rowFragment.querySelector('[data-passenger-field="email"]').value = passenger.email || '';
-        rowFragment.querySelector('[data-passenger-field="phone"]').value = passenger.phone || '';
-
-        const removeBtn = rowFragment.querySelector('[data-action="remove-passenger"]');
-        removeBtn.addEventListener('click', (event) => {
-            if (editPassengersContainer.children.length <= 1) {
-                showEditError('A booking must include at least 1 passenger.');
-                return;
-            }
-            event.currentTarget.closest('.edit-passenger-row')?.remove();
-            showEditError('');
-        });
-
-        editPassengersContainer.appendChild(rowFragment);
-    };
-
-    const closeEditPanel = () => {
-        if (!editPanel) {
-            return;
-        }
-        editPanel.hidden = true;
-        showEditError('');
-    };
-
-    const openEditPanel = (booking) => {
-        if (!editPanel || !editForm) {
-            return;
-        }
-
-        editIdInput.value = booking.id;
-        editIdLabel.textContent = booking.id;
-        editTicketClass.value = booking.ticketClass || '';
-        editSelectedDay.value = String(booking.selectedDay || 'monday').toLowerCase();
-
-        editPassengersContainer.replaceChildren();
-        const passengers = Array.isArray(booking.passengers) && booking.passengers.length > 0
-            ? booking.passengers
-            : [{}];
-        passengers.forEach((passenger) => addPassengerRow(passenger));
-
-        showEditError('');
-        editPanel.hidden = false;
-        editPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    };
 
         const rowFragment = editPassengerTemplate.content.cloneNode(true);
         rowFragment.querySelector('[data-passenger-field="firstName"]').value = passenger.firstName || '';
@@ -370,15 +312,16 @@ const hookBookingsAdmin = async () => {
         });
 
         listEl.appendChild(fragment);
-    };   
-    const loadBookings = async (page,queryString) => {
+    };
+
+    const loadBookings = async (page, queryString) => {
         if (loadingEl) {
             loadingEl.hidden = false;
         }
         showError('');
 
         try {
-            const url = queryString ? `/api/bookings?page=${page}&limit=10&${queryString} `: `/api/bookings?page=${page}&limit=10`
+            const url = queryString ? `/api/bookings?page=${page}&limit=10&${queryString}` : `/api/bookings?page=${page}&limit=10`;
             const response = await fetch(url);
             if (response.status === 401) {
                 window.location.href = '/login';
@@ -392,7 +335,7 @@ const hookBookingsAdmin = async () => {
 
             const payload = await response.json();
             currentBookings = Array.isArray(payload) ? payload : payload.bookings || [];
-           
+
             renderBookings(currentBookings);
             return payload;
         } catch (err) {
@@ -454,107 +397,92 @@ const hookBookingsAdmin = async () => {
                 }
 
                 closeEditPanel();
-                await navigateToPage(userPageNumber)
+                await navigateToPage(userPageNumber);
                 showFeedback(`Booking ${bookingId} was updated.`);
             } catch (err) {
                 showEditError(err.message || 'Unable to save booking changes.');
             }
         });
     }
-    
-   
-    
 
-    const getTicketClass = async() => {
+    const getTicketClass = async () => {
         try {
             const response = await fetch('/api/ticketclass');
-            if(!response.ok){
-                  return "Unable to load data, try again later";
+            if (!response.ok) {
+                return 'Unable to load data, try again later';
             }
             return await response.json();
         } catch (error) {
-            console.log("An error occured while fetching ticket class", error)
-            return "An error occured";
-        }
-    }
-
-    const renderTickets = async() => {
-        const ticket = await getTicketClass();
-        if(ticket.ticketClass){
-           ticket.ticketClass.forEach( t => {
-             const option =  document.createElement('option');
-             option.value = t.class;
-             option.textContent = t.class;
-             ticketEl.appendChild(option);
-           })
+            console.log('An error occured while fetching ticket class', error);
+            return 'An error occured';
         }
     };
 
-    if (editAddPassengerBtn) {
-        editAddPassengerBtn.addEventListener('click', () => {
-            showEditError('');
-            addPassengerRow();
-        });
-    }
+    const renderTickets = async () => {
+        const ticket = await getTicketClass();
+        if (ticket.ticketClass) {
+            ticket.ticketClass.forEach((t) => {
+                const option = document.createElement('option');
+                option.value = t.class;
+                option.textContent = t.class;
+                ticketEl.appendChild(option);
+            });
+        }
+    };
 
-  const extractQueryParams = (monthEl, yearEl, ticketEl) => {
-  const queryParams = {};
+    const extractQueryParams = (monthEl, yearEl, ticketEl) => {
+        const queryParams = {};
 
-  if (ticketEl.value !== "") {
-    queryParams.ticketClass = ticketEl.value;
-  }
+        if (ticketEl.value !== '') {
+            queryParams.ticketClass = ticketEl.value;
+        }
 
-  const year = yearEl.value.trim();
-  const monthInput = monthEl.value;
-  const month = monthInput ? Number(monthInput.split("-")[1]) : null;
+        const year = yearEl.value.trim();
+        const monthInput = monthEl.value;
+        const month = monthInput ? Number(monthInput.split('-')[1]) : null;
 
-  // Validate that month and year are either both filled or both empty
-  if ((year && !month) || (month && !year)) {
-    const notify = document.querySelector("#query-notify");
-    notify.textContent = !year ? "Enter a year" : "Select a month to proceed";
+        if ((year && !month) || (month && !year)) {
+            const notify = document.querySelector('#query-notify');
+            notify.textContent = !year ? 'Enter a year' : 'Select a month to proceed';
 
-    setTimeout(() => {
-      notify.textContent = "";
-    }, 5000);
+            setTimeout(() => {
+                notify.textContent = '';
+            }, 5000);
 
-    return null; 
-  }
+            return null;
+        }
 
-  if (year && month) {
-    queryParams.year = Number(year);
-    queryParams.month = month;
-  }
+        if (year && month) {
+            queryParams.year = Number(year);
+            queryParams.month = month;
+        }
 
-  return queryParams;
-};
+        return queryParams;
+    };
 
-    
-    await navigateToPage(userPageNumber + 1)
+    await navigateToPage(userPageNumber + 1);
     await renderTickets();
 
-    document.querySelector(".pagination-controls").addEventListener("click",async(event) => {
-        const clickedElement  = event.target;
-        const userAction = clickedElement.closest("[data-action]")
+    document.querySelector('.pagination-controls').addEventListener('click', async (event) => {
+        const clickedElement = event.target;
+        const userAction = clickedElement.closest('[data-action]');
 
-        if(!userAction) return;
+        if (!userAction) return;
 
         const action = userAction.dataset.action;
 
-        if(action === 'previous'){
-            if(userPageNumber === 1){
-                return
+        if (action === 'previous') {
+            if (userPageNumber === 1) {
+                return;
+            } else if (userPageNumber > 1) {
+                await navigateToPage(userPageNumber - 1);
             }
-            else if(userPageNumber > 1) {
-                await navigateToPage(userPageNumber - 1)
+        } else if (action === 'next') {
+            if (userPageNumber < totalPageNumber) {
+                await navigateToPage(userPageNumber + 1);
             }
-        }else if(action === 'next'){
-                if(userPageNumber  <  totalPageNumber){
-                    await navigateToPage(userPageNumber + 1)
-                }
         }
-    })
-    
-
+    });
 };
 
 document.addEventListener('DOMContentLoaded', () => {
