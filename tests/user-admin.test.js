@@ -171,3 +171,5 @@ describe('GET /api/users', () => {
     expect(response.status).toBe(400);
   });
 });
+
+export {ensureRole,createAndLoginAgent}
