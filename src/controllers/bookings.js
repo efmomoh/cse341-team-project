@@ -97,6 +97,102 @@ const sanitizeBookingUpdatePayload = (body) => {
   return { updates };
 };
 
+const VALID_DAYS = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+];
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const isAdminUser = (user) => user?.role === 'admin';
+
+const isPassengerOnBooking = (user, booking) => {
+  const userEmail = String(user?.email || '').trim().toLowerCase();
+  if (!userEmail || !Array.isArray(booking?.passengers)) {
+    return false;
+  }
+
+  return booking.passengers.some(
+    (passenger) => String(passenger?.email || '').trim().toLowerCase() === userEmail
+  );
+};
+
+const canManageBooking = (user, booking) => {
+  return isAdminUser(user) || isPassengerOnBooking(user, booking);
+};
+
+const sanitizeBookingUpdatePayload = (body, validTicketClasses = []) => {
+  if (!body || typeof body !== 'object') {
+    return { error: 'Request body is required.' };
+  }
+
+  const updates = {};
+
+  if (body.ticketClass !== undefined) {
+    const ticketClass = String(body.ticketClass).trim();
+    if (!ticketClass) {
+      return { error: 'Ticket class cannot be empty.' };
+    }
+
+    const matchedTicketClass = validTicketClasses.find(
+      (option) => option.toLowerCase() === ticketClass.toLowerCase()
+    );
+    if (!matchedTicketClass) {
+      const optionsMessage = validTicketClasses.length > 0
+        ? `Ticket class must be one of the approved options: ${validTicketClasses.join(', ')}.`
+        : 'Ticket class is not a valid option.';
+      return { error: optionsMessage };
+    }
+
+    updates.ticketClass = matchedTicketClass;
+  }
+
+  if (body.selectedDay !== undefined) {
+    const selectedDay = String(body.selectedDay).trim().toLowerCase();
+    if (!VALID_DAYS.includes(selectedDay)) {
+      return { error: 'Selected day must be a valid day of the week.' };
+    }
+    updates.selectedDay = selectedDay;
+  }
+
+  if (body.passengers !== undefined) {
+    if (!Array.isArray(body.passengers) || body.passengers.length < 1 || body.passengers.length > 8) {
+      return { error: 'A booking must include between 1 and 8 passengers.' };
+    }
+
+    const sanitizedPassengers = [];
+    for (const passenger of body.passengers) {
+      const firstName = String(passenger?.firstName || '').trim();
+      const lastName = String(passenger?.lastName || '').trim();
+      const email = String(passenger?.email || '').trim();
+      const phone = String(passenger?.phone || '').trim();
+
+      if (!firstName || !lastName || !email || !phone) {
+        return { error: 'Every passenger must include firstName, lastName, email, and phone.' };
+      }
+
+      if (!EMAIL_REGEX.test(email)) {
+        return { error: 'Every passenger must have a valid email address.' };
+      }
+
+      sanitizedPassengers.push({ firstName, lastName, email, phone });
+    }
+
+    updates.passengers = sanitizedPassengers;
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return { error: 'Provide at least one editable field: ticketClass, selectedDay, or passengers.' };
+  }
+
+  return { updates };
+};
+
 // EJS Controller: Render the booking form for a specific schedule
 const bookingPage = async (req, res, next) => {
   try {
@@ -247,7 +343,15 @@ const updateBooking = async (req, res) => {
       return res.status(403).json({ error: 'You do not have permission to update this booking.' });
     }
 
-    const { updates, error } = sanitizeBookingUpdatePayload(req.body);
+    let validTicketClasses = [];
+    if (req.body?.ticketClass !== undefined) {
+      const ticketClassDocs = await getDb().collection('ticketClasses').find({}).toArray();
+      validTicketClasses = ticketClassDocs
+        .map((doc) => String(doc.class || '').trim())
+        .filter(Boolean);
+    }
+
+    const { updates, error } = sanitizeBookingUpdatePayload(req.body, validTicketClasses);
     if (error) {
       return res.status(400).json({ error });
     }

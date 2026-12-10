@@ -123,6 +123,7 @@ const hookBookingsAdmin = async () => {
         await navigateToPage(userPageNumber);
         clearFilter.disabled   = true;
     })
+
     let currentBookings = [];
 
     const showFeedback = (message) => {
@@ -157,6 +158,66 @@ const hookBookingsAdmin = async () => {
             showEditError('A booking can have at most 8 passengers.');
             return;
         }
+        editErrorEl.textContent = message;
+        editErrorEl.hidden = !message;
+    };
+
+    const addPassengerRow = (passenger = {}) => {
+        if (!editPassengersContainer || !editPassengerTemplate) {
+            return;
+        }
+        if (editPassengersContainer.children.length >= 8) {
+            showEditError('A booking can have at most 8 passengers.');
+            return;
+        }
+
+        const rowFragment = editPassengerTemplate.content.cloneNode(true);
+        rowFragment.querySelector('[data-passenger-field="firstName"]').value = passenger.firstName || '';
+        rowFragment.querySelector('[data-passenger-field="lastName"]').value = passenger.lastName || '';
+        rowFragment.querySelector('[data-passenger-field="email"]').value = passenger.email || '';
+        rowFragment.querySelector('[data-passenger-field="phone"]').value = passenger.phone || '';
+
+        const removeBtn = rowFragment.querySelector('[data-action="remove-passenger"]');
+        removeBtn.addEventListener('click', (event) => {
+            if (editPassengersContainer.children.length <= 1) {
+                showEditError('A booking must include at least 1 passenger.');
+                return;
+            }
+            event.currentTarget.closest('.edit-passenger-row')?.remove();
+            showEditError('');
+        });
+
+        editPassengersContainer.appendChild(rowFragment);
+    };
+
+    const closeEditPanel = () => {
+        if (!editPanel) {
+            return;
+        }
+        editPanel.hidden = true;
+        showEditError('');
+    };
+
+    const openEditPanel = (booking) => {
+        if (!editPanel || !editForm) {
+            return;
+        }
+
+        editIdInput.value = booking.id;
+        editIdLabel.textContent = booking.id;
+        editTicketClass.value = booking.ticketClass || '';
+        editSelectedDay.value = String(booking.selectedDay || 'monday').toLowerCase();
+
+        editPassengersContainer.replaceChildren();
+        const passengers = Array.isArray(booking.passengers) && booking.passengers.length > 0
+            ? booking.passengers
+            : [{}];
+        passengers.forEach((passenger) => addPassengerRow(passenger));
+
+        showEditError('');
+        editPanel.hidden = false;
+        editPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
 
         const rowFragment = editPassengerTemplate.content.cloneNode(true);
         rowFragment.querySelector('[data-passenger-field="firstName"]').value = passenger.firstName || '';
@@ -427,6 +488,13 @@ const hookBookingsAdmin = async () => {
              ticketEl.appendChild(option);
            })
         }
+    };
+
+    if (editAddPassengerBtn) {
+        editAddPassengerBtn.addEventListener('click', () => {
+            showEditError('');
+            addPassengerRow();
+        });
     }
 
   const extractQueryParams = (monthEl, yearEl, ticketEl) => {

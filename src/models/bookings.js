@@ -24,15 +24,24 @@ const getBookingsByPassengerEmail = async (email) => {
     .lean();
 };
 
+const findBookingsByEmail = async (email) => {
+  return getBookingsByPassengerEmail(email);
+};
+
 const getBookingById = async (bookingId) => {
   return Booking.findOne({ id: bookingId }).lean();
 };
 
-const findBookingsByEmail = async (email) => {
-  const emailPattern = new RegExp(`^${escapeRegex(email)}$`, 'i');
-  return Booking.find({ 'passengers.email': emailPattern })
-    .sort({ createdAt: -1 })
-    .lean();
+const updateBookingById = async (bookingId, updates) => {
+  return Booking.findOneAndUpdate(
+    { id: bookingId },
+    { $set: updates },
+    { new: true, runValidators: true }
+  ).lean();
+};
+
+const deleteBookingById = async (bookingId) => {
+  return Booking.findOneAndDelete({ id: bookingId }).lean();
 };
 
 

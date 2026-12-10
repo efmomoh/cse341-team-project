@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 import {
   deleteBooking,
@@ -12,6 +11,13 @@ import { getAllTrips, getTripById } from '../controllers/trips.js';
 import { register, login, logout } from '../controllers/auth.js';
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
 import { getAllTicketClasses } from '../controllers/ticket-class.js';
+import {
+    getUsersValidationRule,
+    updateUserValidationRule,
+    updateUserHandler,
+    deleteUserHandler,
+    getAllUsersHandler
+} from '../controllers/user-admin.js';
 
 const router = Router();
 
@@ -253,12 +259,29 @@ router.get('/api/trips/:id', getTripById);
  */
 
 router.get('/api/bookings', requireApiLogin, getAllBookings);
-
+/**
+ * @openapi
+ * /api/bookings/mine:
+ *   get:
+ *     summary: Retrieve bookings for the logged-in user
+ *     description: Returns bookings belonging to the authenticated user.
+ *     tags:
+ *       - Bookings
+ *     responses:
+ *       200:
+ *         description: A JSON array of the authenticated user's booking objects.
+ *       401:
+ *         description: Unauthorized - user must be logged in.
+ *       500:
+ *         description: Server error while fetching user bookings.
+ */
+router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
 /**
  * @swagger
  * /api/bookings/{id}:
  *   get:
- *     summary: Retrieve a single booking by its confirmation ID
+ *     summary: Retrieve bookings for the authenticated user
+ *     description: Returns all bookings for admin users, or bookings where the signed-in user's email matches a passenger.
  *     tags:
  *       - Bookings
  *     parameters:
@@ -279,6 +302,11 @@ router.get('/api/bookings', requireApiLogin, getAllBookings);
  *         description: Booking not found
  *       500:
  *         description: Server error while fetching the booking
+ */
+ router.get('/api/bookings/:id', requireApiLogin, getBookingById);
+ /**
+ *  @swagger
+ * /api/bookings/{id}:
  *   put:
  *     summary: Update a booking by its confirmation ID
  *     description: Admins can update any booking; standard users can update bookings where their email matches a passenger.
@@ -330,6 +358,10 @@ router.get('/api/bookings', requireApiLogin, getAllBookings);
  *         description: Booking not found
  *       500:
  *         description: Server error while updating the booking
+ */
+router.put('/api/bookings/:id', requireApiLogin, updateBooking);
+/** @swagger
+ *  /api/bookings/{id}:
  *   delete:
  *     summary: Delete a booking by its confirmation ID
  *     description: Admins can delete any booking; standard users can delete bookings where their email matches a passenger.
@@ -339,7 +371,7 @@ router.get('/api/bookings', requireApiLogin, getAllBookings);
  *       - in: path
  *         name: id
  *         required: true
- *         description: The unique booking confirmation ID
+ *         description: The unique booking confirmation ID (e.g., JR00013X35)
  *         schema:
  *           type: string
  *     responses:
@@ -353,25 +385,12 @@ router.get('/api/bookings', requireApiLogin, getAllBookings);
  *         description: Booking not found
  *       500:
  *         description: Server error while deleting the booking
- * @openapi
- * /api/bookings/mine:
- *   get:
- *     summary: Retrieve bookings for the logged-in user
- *     description: Returns bookings belonging to the authenticated user.
- *     tags:
- *       - Bookings
- *     responses:
- *       200:
- *         description: A JSON array of the authenticated user's booking objects.
- *       401:
- *         description: Unauthorized - user must be logged in.
- *       500:
- *         description: Server error while fetching user bookings.
  */
-router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
-router.get('/api/bookings/:id', requireApiLogin, getBookingById);
-router.put('/api/bookings/:id', requireApiLogin, updateBooking);
-router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
+ router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
+
+
+
+
 
 // Authentication API routes
 router.post('/api/auth/register', register);
@@ -386,9 +405,88 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
     });
 });
 
+
+
+// User admin page routes
+/**
+- @openapi
+- /api/users:
+-   get:
+-     summary: Get paginated users with optional role filter and keyword search
+-     description: Returns a paginated list of users for admins, or the authenticated customer's record wrapped in pagination metadata.
+-     tags:
+-       - Users
+-     parameters:
+-       - in: query
+-         name: page
+-         required: false
+-         description: Page number to retrieve.
+-         schema:
+-           type: integer
+-           default: 1
+-           minimum: 1
+-       - in: query
+-         name: limit
+-         required: false
+-         description: Maximum number of users per page.
+-         schema:
+-           type: integer
+-           default: 10
+-           minimum: 1
+-           maximum: 100
+-       - in: query
+-         name: sort
+-         required: false
+-         description: Field used to sort results.
+-         schema:
+-           type: string
+-           enum: [username, email, name, createdAt]
+-           default: username
+-       - in: query
+-         name: order
+-         required: false
+-         description: Sort direction.
+-         schema:
+-           type: string
+-           enum: [asc, desc]
+-           default: asc
+-       - in: query
+-         name: role
+-         required: false
+-         description: Filter users by role name.
+-         schema:
+-           type: string
+-           enum: [all, admin, customer]
+-           default: all
+-       - in: query
+-         name: search
+-         required: false
+-         description: Case-insensitive keyword search across name, username, and email (max 100 characters).
+-         schema:
+-           type: string
+-           maxLength: 100
+-     responses:
+-       200:
+-         description: Paginated users list and metadata.
+-       400:
+-         description: Invalid query parameters.
+-       401:
+-         description: Authentication required.
+-       403:
+-         description: Unauthorized access.
+-       500:
+-         description: Internal server error.
+ */
+router.get('/api/users', requireApiLogin, getUsersValidationRule, getAllUsersHandler);
+
+// update user
+router.put('/api/users/:id', requireApiLogin, updateUserValidationRule, updateUserHandler);
+
+// delete user
+router.delete('/api/users/:id', requireApiLogin, deleteUserHandler);
+
 // route to getAllTicketClass
 router.get('/api/ticketclass',requireApiLogin,getAllTicketClasses)
-
 
 
 export default router;

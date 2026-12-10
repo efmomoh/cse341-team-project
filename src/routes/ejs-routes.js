@@ -15,7 +15,9 @@ import {
 import {
     renderTripsListPage,
     renderTripDetailsPage
-} from '../controllers/trips.js';
+} from "../controllers/trips.js";
+import { userAdminPageHandler } from "../controllers/user-admin.js";
+
 import {
     bookingPage,
     bookingsAdminPage,
@@ -23,9 +25,6 @@ import {
     processBookingRequest
 } from '../controllers/bookings.js';
 
-
-
-// Registration page
 
 const router = Router();
 
@@ -39,7 +38,7 @@ router.get('/admin/dashboard', requirePageRole('admin'), renderAdminDashboardPag
 router.get('/dashboard', requirePageLogin, renderUserDashboardPage);
 
 // Booking workflow pages (Week 3 - Feature Set 3)
-// Booking workflow pages
+
 router.get('/trips/booking/:scheduleId', bookingPage);
 router.post('/trips/book', processBookingRequest);
 router.get('/trips/confirmation/:confirmationId', confirmationPage);
@@ -51,4 +50,6 @@ router.get('/bookings-admin', requirePageLogin, bookingsAdminPage);
 router.get('/trips', renderTripsListPage);
 router.get('/trips/:id', renderTripDetailsPage);
 
+// User admin page routes
+router.get('/user-admin-page',requirePageLogin,userAdminPageHandler)
 export default router;

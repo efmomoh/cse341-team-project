@@ -68,10 +68,7 @@ app.use(globalMiddleware);
 app.use('/', routes);
 
 // Swagger UI setup for API documentation
-app.use('/api-docs',
-    swaggerUi.serve,
-    swaggerUi.setup(swaggerDocument)
-);
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // 404 handler - catch requests that did not match a route.
 app.use((req, res, next) => {
