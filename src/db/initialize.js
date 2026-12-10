@@ -23,9 +23,14 @@ const initializeDatabase = async (db) => {
     await collection.insertMany(documents);
   }
 
-  // Initialize the trips collection and enforce unique trip IDs.
+  // Initialize the trips collection and enforce required indexes.
   const trips = db.collection('trips');
+
+  // Enforce unique trip IDs.
   await trips.createIndex({ id: 1 }, { unique: true });
+
+  // Enable keyword searches across trip names and descriptions.
+  await trips.createIndex({ name: 'text', description: 'text' });
 
   const bookings = db.collection('bookings');
   await bookings.deleteMany({});
