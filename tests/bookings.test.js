@@ -254,3 +254,114 @@ describe("DELETE /api/bookings/:id",() => {
         expect(response.status).toBe(403);
     })
 })
+
+describe('GET /api/bookings - Pagination', () => {
+
+    test('returns page 2 of bookings using the default limit', async () => {
+        await seedBookings(15);
+
+        const response = await adminAgent
+            .get('/api/bookings?page=2');
+
+        expect(response.status).toBe(200);
+        expect(response.body.bookings).toHaveLength(5);
+
+        expect(response.body.pagination).toMatchObject({
+            page: 2,
+            limit: 10,
+            totalItems: 15,
+            totalPages: 2,
+            hasNextPage: false,
+            hasPreviousPage: true
+        });
+    });
+
+    test('returns page 2 with a custom limit', async () => {
+        await seedBookings(15);
+
+        const response = await adminAgent
+            .get('/api/bookings?page=2&limit=5');
+
+        expect(response.status).toBe(200);
+        expect(response.body.bookings).toHaveLength(5);
+
+        expect(response.body.pagination).toMatchObject({
+            page: 2,
+            limit: 5,
+            totalItems: 15,
+            totalPages: 3,
+            hasNextPage: true,
+            hasPreviousPage: true
+        });
+    });
+
+    test('filters bookings by ticket class', async () => {
+    await seedBookings(6);
+
+    const response = await adminAgent
+        .get('/api/bookings?ticketClass=premium');
+
+    expect(response.status).toBe(200);
+
+    expect(response.body.bookings.length).toBeGreaterThan(0);
+
+    response.body.bookings.forEach((booking) => {
+        expect(booking.ticketClass).toBe('premium');
+    });
+
+    expect(response.body.pagination.totalItems)
+        .toBe(response.body.bookings.length);
+ });
+
+  test('filters bookings by booking month and year', async () => {
+    await seedBookings(3);
+
+    await Booking.collection.updateOne(
+    { id: 'HJYUITBNSYI01' },
+    { $set: { createdAt: new Date('2026-04-15T00:00:00.000Z') } }
+    );
+
+    await Booking.collection.updateOne(
+    { id: 'HJYUITBNSYI02' },
+    { $set: { createdAt: new Date('2026-04-20T00:00:00.000Z') } }
+      );
+
+    await Booking.collection.updateOne(
+    { id: 'HJYUITBNSYI03' },
+    { $set: { createdAt: new Date('2026-05-10T00:00:00.000Z') } }
+     );
+
+   
+    const response = await adminAgent
+        .get('/api/bookings?month=4&year=2026');
+
+    expect(response.status).toBe(200);
+    expect(response.body.bookings).toHaveLength(2);
+
+    expect(response.body.pagination).toMatchObject({
+        totalItems: 2,
+        totalPages: 1,
+        month: 4,
+        year: 2026
+    });
+});
+
+test('returns empty results when no bookings match the date filter', async () => {
+    await seedBookings(5);
+
+    const response = await adminAgent
+        .get('/api/bookings?month=1&year=2026');
+
+    expect(response.status).toBe(200);
+    expect(response.body.bookings).toHaveLength(0);
+
+    expect(response.body.pagination).toMatchObject({
+        page: 1,
+        limit: 10,
+        totalItems: 0,
+        totalPages: 0,
+        hasNextPage: false,
+        hasPreviousPage: false
+    });
+});
+});
