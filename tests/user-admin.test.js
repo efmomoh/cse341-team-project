@@ -59,6 +59,11 @@ const seedCustomers = async (count) => {
   await User.insertMany(docs);
 };
 
+const expectNoSensitiveUserFields = (userObj) => {
+  expect(userObj).not.toHaveProperty('passwordHash');
+  expect(userObj).not.toHaveProperty('password');
+};
+
 describe('GET /api/users', () => {
   test('returns 401 when unauthenticated', async () => {
     const response = await request(app).get('/api/users');
@@ -80,6 +85,7 @@ describe('GET /api/users', () => {
     expect(response.status).toBe(200);
     expect(response.body.users).toHaveLength(1);
     expect(response.body.users[0].username).toBe('solo_customer');
+    expectNoSensitiveUserFields(response.body.users[0]);
     expect(response.body.pagination).toEqual({
       page: 1,
       limit: 10,
@@ -101,6 +107,7 @@ describe('GET /api/users', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.users).toHaveLength(10);
+    response.body.users.forEach(expectNoSensitiveUserFields);
     expect(response.body.pagination).toEqual({
       page: 1,
       limit: 10,
@@ -126,6 +133,7 @@ describe('GET /api/users', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.users).toHaveLength(5);
+    response.body.users.forEach(expectNoSensitiveUserFields);
     expect(response.body.pagination).toEqual({
       page: 2,
       limit: 5,
@@ -219,6 +227,27 @@ describe('GET /api/users', () => {
     expect(byEmail.status).toBe(200);
     expect(byEmail.body.users).toHaveLength(1);
     expect(byEmail.body.users[0].name).toBe('Elena Rostova');
+  });
+
+  test('returns empty list and zeroed pagination metadata when search has no matches', async () => {
+    await seedCustomers(3);
+    const { agent } = await createAndLoginAgent({
+      roleName: 'admin',
+      username: 'admin00',
+      email: 'admin00@example.com',
+      name: 'Admin User'
+    });
+
+    const response = await agent.get('/api/users?search=nonexistent_user_xyz_999');
+
+    expect(response.status).toBe(200);
+    expect(response.body.users).toEqual([]);
+    expect(response.body.pagination).toEqual({
+      page: 1,
+      limit: 10,
+      totalItems: 0,
+      totalPages: 0
+    });
   });
 
   test('combines role filter, keyword search, and pagination accurately', async () => {
