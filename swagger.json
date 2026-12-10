@@ -215,6 +215,39 @@
         }
       }
     },
+    "/api/trips/{id}": {
+      "get": {
+        "summary": "Get a railway trip by ID",
+        "tags": [
+          "Trips"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "The unique ID of the trip.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trip retrieved successfully."
+          },
+          "400": {
+            "description": "Invalid trip ID format."
+          },
+          "404": {
+            "description": "Trip not found."
+          },
+          "500": {
+            "description": "Internal server error."
+          }
+        }
+      }
+    },
     "/api/bookings": {
       "get": {
         "summary": "Retrieve paginated bookings",
@@ -308,7 +341,7 @@
         }
       }
     },
-     "/api/bookings/mine": {
+    "/api/bookings/mine": {
       "get": {
         "summary": "Retrieve bookings for the logged-in user",
         "description": "Returns bookings belonging to the authenticated user.",
@@ -325,11 +358,13 @@
           "500": {
             "description": "Server error while fetching user bookings."
           }
-        },
-
+        }
+      }
+    },
     "/api/bookings/{id}": {
       "get": {
-        "summary": "Retrieve a single booking by its confirmation ID",
+        "summary": "Retrieve bookings for the authenticated user",
+        "description": "Returns all bookings for admin users, or bookings where the signed-in user's email matches a passenger.",
         "tags": [
           "Bookings"
         ],
@@ -451,7 +486,7 @@
             "in": "path",
             "name": "id",
             "required": true,
-            "description": "The unique booking confirmation ID",
+            "description": "The unique booking confirmation ID (e.g., JR00013X35)",
             "schema": {
               "type": "string"
             }
@@ -476,76 +511,80 @@
         }
       }
     },
-    "/api/users": {
+    "/api/trains": {
       "get": {
-        "summary": "Retrieve paginated users",
-        "description": "Returns a paginated list of users for admins (or the current user record wrapped in a single-item page for customers).",
+        "summary": "Retrieve paginated railway trains",
+        "description": "Returns a paginated list of trains sorted alphabetically by name, along with pagination metadata.",
         "tags": [
-          "Users"
+          "Trains"
         ],
         "parameters": [
           {
             "in": "query",
             "name": "page",
+            "required": false,
+            "description": "Page number to retrieve (positive integer, defaults to 1).",
             "schema": {
               "type": "integer",
               "minimum": 1,
               "default": 1
-            },
-            "description": "Page number to retrieve (1-based)"
+            }
           },
           {
             "in": "query",
             "name": "limit",
+            "required": false,
+            "description": "Number of trains per page (integer between 1 and 50, defaults to 10).",
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100,
+              "maximum": 50,
               "default": 10
-            },
-            "description": "Number of users per page"
-          },
-          {
-            "in": "query",
-            "name": "sort",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "username",
-                "name",
-                "email",
-                "createdAt"
-              ],
-              "default": "username"
-            },
-            "description": "Field to sort users by"
-          },
-          {
-            "in": "query",
-            "name": "order",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ],
-              "default": "asc"
-            },
-            "description": "Sort direction"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Paginated list of users and pagination metadata",
+            "description": "Paginated trains and metadata retrieved successfully",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "users": {
+                    "trains": {
                       "type": "array",
                       "items": {
-                        "type": "object"
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "series-e353"
+                          },
+                          "name": {
+                            "type": "string",
+                            "example": "Series E353 Limited Express"
+                          },
+                          "operator": {
+                            "type": "string",
+                            "example": "JR East"
+                          },
+                          "type": {
+                            "type": "string",
+                            "example": "Limited Express"
+                          },
+                          "maxSpeedKmh": {
+                            "type": "number",
+                            "example": 130
+                          },
+                          "capacity": {
+                            "type": "number",
+                            "example": 674
+                          },
+                          "powerSource": {
+                            "type": "string",
+                            "example": "Electric"
+                          }
+                        }
                       }
                     },
                     "pagination": {
@@ -561,11 +600,19 @@
                         },
                         "totalItems": {
                           "type": "integer",
-                          "example": 25
+                          "example": 4
                         },
                         "totalPages": {
                           "type": "integer",
-                          "example": 3
+                          "example": 1
+                        },
+                        "hasNextPage": {
+                          "type": "boolean",
+                          "example": false
+                        },
+                        "hasPrevPage": {
+                          "type": "boolean",
+                          "example": false
                         }
                       }
                     }
@@ -575,28 +622,121 @@
             }
           },
           "400": {
-            "description": "Invalid query parameters"
-          },
-          "401": {
-            "description": "Authentication required"
-          },
-          "403": {
-            "description": "Forbidden"
+            "description": "Invalid pagination query parameters"
           },
           "500": {
-            "description": "Internal server error"
+            "description": "Server error while fetching trains"
+          }
+        }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "summary": "Get paginated users with optional role filter and keyword search",
+        "description": "Returns a paginated list of users for admins, or the authenticated customer's record wrapped in pagination metadata.",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "description": "Page number to retrieve.",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Maximum number of users per page.",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "description": "Field used to sort results.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "username",
+                "email",
+                "name",
+                "createdAt"
+              ],
+              "default": "username"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "description": "Sort direction.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "asc"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "description": "Filter users by role name.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "admin",
+                "customer"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "description": "Case-insensitive keyword search across name, username, and email (max 100 characters).",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated users list and metadata."
+          },
+          "400": {
+            "description": "Invalid query parameters."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Unauthorized access."
+          },
+          "500": {
+            "description": "Internal server error."
           }
         }
       }
     }
   },
-  "components": {
-    "schemas": {
-      "Trip": {
-        "type": "object",
-        "description": "Railway trip object"
-      }
-    }
-  },
+  "components": {},
   "tags": []
 }

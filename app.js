@@ -62,8 +62,6 @@ app.use(loadSessionUser);
 // Global middleware
 app.use(globalMiddleware);
 
-
-
 // API and Browser-facing routes
 app.use('/', routes);
 
