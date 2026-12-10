@@ -10,13 +10,14 @@ import { scheduleHandler } from '../controllers/schedules.js';
 import { getAllTrips, getTripById } from '../controllers/trips.js';
 import { register, login, logout } from '../controllers/auth.js';
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
+import { getAllTrains } from '../controllers/trains.js';
 import { getAllTicketClasses } from '../controllers/ticket-class.js';
 import {
-    getUsersValidationRule,
-    updateUserValidationRule,
-    updateUserHandler,
-    deleteUserHandler,
-    getAllUsersHandler
+  getUsersValidationRule,
+  updateUserValidationRule,
+  updateUserHandler,
+  deleteUserHandler,
+  getAllUsersHandler,
 } from '../controllers/user-admin.js';
 
 const router = Router();
@@ -183,7 +184,6 @@ router.get('/api/trips', getAllTrips);
  */
 router.get('/api/trips/:id', getTripById);
 
-
 /**
  * @swagger
  * /api/bookings:
@@ -257,8 +257,8 @@ router.get('/api/trips/:id', getTripById);
  *       500:
  *         description: Server error while fetching bookings.
  */
-
 router.get('/api/bookings', requireApiLogin, getAllBookings);
+
 /**
  * @openapi
  * /api/bookings/mine:
@@ -276,6 +276,7 @@ router.get('/api/bookings', requireApiLogin, getAllBookings);
  *         description: Server error while fetching user bookings.
  */
 router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
+
 /**
  * @swagger
  * /api/bookings/{id}:
@@ -303,9 +304,10 @@ router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
  *       500:
  *         description: Server error while fetching the booking
  */
- router.get('/api/bookings/:id', requireApiLogin, getBookingById);
- /**
- *  @swagger
+router.get('/api/bookings/:id', requireApiLogin, getBookingById);
+
+/**
+ * @swagger
  * /api/bookings/{id}:
  *   put:
  *     summary: Update a booking by its confirmation ID
@@ -360,8 +362,10 @@ router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
  *         description: Server error while updating the booking
  */
 router.put('/api/bookings/:id', requireApiLogin, updateBooking);
-/** @swagger
- *  /api/bookings/{id}:
+
+/**
+ * @swagger
+ * /api/bookings/{id}:
  *   delete:
  *     summary: Delete a booking by its confirmation ID
  *     description: Admins can delete any booking; standard users can delete bookings where their email matches a passenger.
@@ -386,11 +390,7 @@ router.put('/api/bookings/:id', requireApiLogin, updateBooking);
  *       500:
  *         description: Server error while deleting the booking
  */
- router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
-
-
-
-
+router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
 
 // Authentication API routes
 router.post('/api/auth/register', register);
@@ -399,94 +399,227 @@ router.post('/api/auth/logout', requireApiLogin, logout);
 
 // Example protected admin API endpoint
 router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
-    return res.status(200).json({
-        message: 'Administrator access granted.',
-        user: req.user
-    });
+  return res.status(200).json({
+    message: 'Administrator access granted.',
+    user: req.user,
+  });
 });
 
+/**
+ * @swagger
+ * /api/trains:
+ *   get:
+ *     summary: Retrieve paginated, searchable, filterable, and sortable railway trains
+ *     description: Returns a paginated list of trains supporting keyword search, powerSource and type filtering, and custom sorting, along with pagination and filter metadata.
+ *     tags:
+ *       - Trains
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: Page number to retrieve (positive integer, defaults to 1).
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Number of trains per page (integer between 1 and 50, defaults to 10).
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
+ *       - in: query
+ *         name: search
+ *         required: false
+ *         description: Case-insensitive keyword search across train name, operator, description, bestFor, and type (max 100 characters).
+ *         schema:
+ *           type: string
+ *           maxLength: 100
+ *       - in: query
+ *         name: powerSource
+ *         required: false
+ *         description: Filter trains by power source (case-insensitive).
+ *         schema:
+ *           type: string
+ *           enum: [electric, diesel, steam]
+ *       - in: query
+ *         name: type
+ *         required: false
+ *         description: Filter trains by exact train type (case-insensitive, e.g., Limited Express).
+ *         schema:
+ *           type: string
+ *           maxLength: 60
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: Sort order for matching trains.
+ *         schema:
+ *           type: string
+ *           enum: [name_asc, name_desc, speed_desc, speed_asc, capacity_desc, capacity_asc]
+ *           default: name_asc
+ *     responses:
+ *       200:
+ *         description: Paginated trains, pagination metadata, and applied filters retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 trains:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                         example: series-e353
+ *                       name:
+ *                         type: string
+ *                         example: Series E353 Limited Express
+ *                       operator:
+ *                         type: string
+ *                         example: JR East
+ *                       type:
+ *                         type: string
+ *                         example: Limited Express
+ *                       maxSpeedKmh:
+ *                         type: number
+ *                         example: 130
+ *                       capacity:
+ *                         type: number
+ *                         example: 674
+ *                       powerSource:
+ *                         type: string
+ *                         example: Electric
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 10
+ *                     totalItems:
+ *                       type: integer
+ *                       example: 4
+ *                     totalPages:
+ *                       type: integer
+ *                       example: 1
+ *                     hasNextPage:
+ *                       type: boolean
+ *                       example: false
+ *                     hasPrevPage:
+ *                       type: boolean
+ *                       example: false
+ *                 filters:
+ *                   type: object
+ *                   properties:
+ *                     search:
+ *                       type: string
+ *                       nullable: true
+ *                       example: express
+ *                     powerSource:
+ *                       type: string
+ *                       nullable: true
+ *                       example: electric
+ *                     type:
+ *                       type: string
+ *                       nullable: true
+ *                       example: Limited Express
+ *                     sort:
+ *                       type: string
+ *                       example: name_asc
+ *       400:
+ *         description: Invalid pagination, search, filter, or sort query parameters
+ *       500:
+ *         description: Server error while fetching trains
+ */
 
+router.get('/api/trains', getAllTrains);
 
 // User admin page routes
 /**
-- @openapi
-- /api/users:
--   get:
--     summary: Get paginated users with optional role filter and keyword search
--     description: Returns a paginated list of users for admins, or the authenticated customer's record wrapped in pagination metadata.
--     tags:
--       - Users
--     parameters:
--       - in: query
--         name: page
--         required: false
--         description: Page number to retrieve.
--         schema:
--           type: integer
--           default: 1
--           minimum: 1
--       - in: query
--         name: limit
--         required: false
--         description: Maximum number of users per page.
--         schema:
--           type: integer
--           default: 10
--           minimum: 1
--           maximum: 100
--       - in: query
--         name: sort
--         required: false
--         description: Field used to sort results.
--         schema:
--           type: string
--           enum: [username, email, name, createdAt]
--           default: username
--       - in: query
--         name: order
--         required: false
--         description: Sort direction.
--         schema:
--           type: string
--           enum: [asc, desc]
--           default: asc
--       - in: query
--         name: role
--         required: false
--         description: Filter users by role name.
--         schema:
--           type: string
--           enum: [all, admin, customer]
--           default: all
--       - in: query
--         name: search
--         required: false
--         description: Case-insensitive keyword search across name, username, and email (max 100 characters).
--         schema:
--           type: string
--           maxLength: 100
--     responses:
--       200:
--         description: Paginated users list and metadata.
--       400:
--         description: Invalid query parameters.
--       401:
--         description: Authentication required.
--       403:
--         description: Unauthorized access.
--       500:
--         description: Internal server error.
+ * @openapi
+ * /api/users:
+ *   get:
+ *     summary: Get paginated users with optional role filter and keyword search
+ *     description: Returns a paginated list of users for admins, or the authenticated customer's record wrapped in pagination metadata.
+ *     tags:
+ *       - Users
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: Page number to retrieve.
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *           minimum: 1
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Maximum number of users per page.
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *           minimum: 1
+ *           maximum: 100
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: Field used to sort results.
+ *         schema:
+ *           type: string
+ *           enum: [username, email, name, createdAt]
+ *           default: username
+ *       - in: query
+ *         name: order
+ *         required: false
+ *         description: Sort direction.
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
+ *       - in: query
+ *         name: role
+ *         required: false
+ *         description: Filter users by role name.
+ *         schema:
+ *           type: string
+ *           enum: [all, admin, customer]
+ *           default: all
+ *       - in: query
+ *         name: search
+ *         required: false
+ *         description: Case-insensitive keyword search across name, username, and email (max 100 characters).
+ *         schema:
+ *           type: string
+ *           maxLength: 100
+ *     responses:
+ *       200:
+ *         description: Paginated users list and metadata.
+ *       400:
+ *         description: Invalid query parameters.
+ *       401:
+ *         description: Authentication required.
+ *       403:
+ *         description: Unauthorized access.
+ *       500:
+ *         description: Internal server error.
  */
 router.get('/api/users', requireApiLogin, getUsersValidationRule, getAllUsersHandler);
 
-// update user
+// Update user
 router.put('/api/users/:id', requireApiLogin, updateUserValidationRule, updateUserHandler);
 
-// delete user
+// Delete user
 router.delete('/api/users/:id', requireApiLogin, deleteUserHandler);
 
-// route to getAllTicketClass
-router.get('/api/ticketclass',requireApiLogin,getAllTicketClasses)
-
+// Route to getAllTicketClasses
+router.get('/api/ticketclass', requireApiLogin, getAllTicketClasses);
 
 export default router;

@@ -3,15 +3,76 @@
 <section class="trains-hero">
     <h1>Learn about our Trains</h1>
     <p>
-        Explore the physical trains that power scenic the trips across the Kizuna Rail network.
+        Explore the physical trains that power the scenic trips across the Kizuna Rail network.
     </p>
 </section>
 
-<section class="trains-catalog">
+<section class="trains-catalog" id="trains-catalog">
+    <form class="trains-controls" id="trains-filter-form" role="search" aria-label="Filter and sort trains">
+        <div class="trains-control-group trains-control-search">
+            <label for="trains-search">Search Trains</label>
+            <input
+                type="search"
+                id="trains-search"
+                name="search"
+                placeholder="Name, operator, or description..."
+                maxlength="100"
+            >
+        </div>
+
+        <div class="trains-control-group">
+            <label for="trains-power-filter">Power Source</label>
+            <select id="trains-power-filter" name="powerSource">
+                <option value="">All Power Sources</option>
+                <option value="electric">Electric</option>
+                <option value="diesel">Diesel</option>
+                <option value="steam">Steam</option>
+            </select>
+        </div>
+
+        <div class="trains-control-group">
+            <label for="trains-type-filter">Train Type</label>
+            <select id="trains-type-filter" name="type">
+                <option value="">All Types</option>
+                <option value="Limited Express">Limited Express</option>
+                <option value="Diesel Limited Express">Diesel Limited Express</option>
+                <option value="Steam Excursion">Steam Excursion</option>
+            </select>
+        </div>
+
+        <div class="trains-control-group">
+            <label for="trains-sort">Sort By</label>
+            <select id="trains-sort" name="sort">
+                <option value="name_asc">Name (A–Z)</option>
+                <option value="name_desc">Name (Z–A)</option>
+                <option value="speed_desc">Top Speed (Fastest)</option>
+                <option value="speed_asc">Top Speed (Slowest)</option>
+                <option value="capacity_desc">Capacity (Highest)</option>
+                <option value="capacity_asc">Capacity (Lowest)</option>
+            </select>
+        </div>
+
+        <div class="trains-control-actions">
+            <button type="submit" class="trains-page-btn">Apply</button>
+            <button type="button" class="trains-reset-btn" id="trains-reset-btn">Reset</button>
+        </div>
+    </form>
+
+    <div class="trains-meta">
+        <p class="trains-summary" id="trains-summary" role="status" aria-live="polite"></p>
+    </div>
+
     <div class="trains-state" id="trains-loading">Loading trains...</div>
+    <div class="trains-state trains-empty" id="trains-empty" hidden>No trains match your current search or filters.</div>
     <div class="trains-state trains-error" id="trains-error" hidden></div>
 
     <div class="trains-grid" id="trains-list"></div>
+
+    <nav class="trains-pagination" id="trains-pagination" aria-label="Trains pagination" hidden>
+        <button type="button" class="trains-page-btn" id="trains-prev-btn">Previous</button>
+        <span class="trains-page-indicator" id="trains-page-indicator"></span>
+        <button type="button" class="trains-page-btn" id="trains-next-btn">Next</button>
+    </nav>
 
     <template id="train-card-template">
         <article class="train-card">
