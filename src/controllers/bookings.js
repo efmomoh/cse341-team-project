@@ -161,7 +161,6 @@ const processBookingRequest = async (req, res, next) => {
       id: generateConfirmationCode(),
       scheduleId: Number(req.body.scheduleId),
     };
-
     const booking = await createBooking(bookingData);
 
     return res.redirect(`/trips/confirmation/${booking.id}`);

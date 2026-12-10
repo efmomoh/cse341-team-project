@@ -1,28 +1,25 @@
-import { describe,expect,test ,beforeAll} from "vitest";
+import { describe,expect,test , beforeEach} from "vitest";
 import request from 'supertest';
 import {  createAndLoginAgent} from "./user-admin.test.js";
 import Booking from "../src/models/schemas/bookings.js";
-import { schedules } from "../src/models/schemas/schedules.js";
-import Trip from "../src/models/schemas/trips.js";
-import ticketClassSeeds from "../src/db/seeds/ticket-classes.json";
-import schedulesSeed from "../src/db/seeds/schedules.json";
-import tripData from "../src/db/seeds/trips.json";
-import { getDb } from "../src/db/connect.js";
 import app from "../app.js";
 
 
-const seedBookingDependencies = async () => {
-    const db = getDb();
-
-    await Trip.insertMany(tripData);
-    await schedules.insertMany(schedulesSeed);
-    await db.collection('ticketClasses').insertMany(ticketClassSeeds);
-};
-
 let adminAgent;
 let userAgent;
+let unauthorizedUserAgent;
 
-await beforeAll(async () => {
+
+const setupBookingAgents = async()=> {
+     const unauthenticatedUser = await createAndLoginAgent({
+        email: 'customer01@notauthorized.com',
+        password: 'passWord234',
+        username: 'testing_unauthorized',
+        roleName: 'customer',
+        name: 'Unauthorized User'
+    });
+    unauthorizedUserAgent = unauthenticatedUser.agent;
+
     const admin = await createAndLoginAgent({
         roleName: 'admin',
         username: 'testing_admin',
@@ -30,7 +27,6 @@ await beforeAll(async () => {
         name: 'Admin Test',
         password: 'passWord234'
     });
-
     adminAgent = admin.agent;
 
     const customer = await createAndLoginAgent({
@@ -40,10 +36,11 @@ await beforeAll(async () => {
         name: 'Software User',
         password: 'worD456'
     });
-
     userAgent = customer.agent;
-    await seedBookingDependencies();
-});
+}
+
+
+   
 
 const seedBookings = async(count) => {
     const ticketClassSeed = ["premium","first","standard"]
@@ -66,14 +63,17 @@ const seedBookings = async(count) => {
 
         }
     })
-
-
     await Booking.insertMany(seeds)
 }
 
 
 
 describe('GET /api/bookings', () => {
+
+    beforeEach(async () => {
+        await setupBookingAgents();
+    });
+
     test('returns 401 when user is not authenticated', async () => {
         const response = await request(app).get('/api/bookings');
 
@@ -84,7 +84,7 @@ describe('GET /api/bookings', () => {
         await seedBookings(5);
 
         const response = await adminAgent.get('/api/bookings');
-        console.log(response)
+
 
         expect(response.status).toBe(200);
         expect(response.body.bookings).toHaveLength(5);
@@ -117,3 +117,140 @@ describe('GET /api/bookings', () => {
 });
 
 
+const postSeedData = {
+    scheduleId: '1',
+    tripId: 'alpine-panorama',
+    ticketClass: 'standard',
+    selectedDay: 'monday',
+    passengers: [
+    {
+      firstName: 'aliya',
+       lastName: 'aliu',
+      email: 'customer01@example.com',
+       phone: '09589758096'
+    }
+   ]
+}
+
+const postaBooking = async () => {
+    const response = await request(app)
+        .post('/trips/book')
+        .send(postSeedData);
+
+    expect(response.status).toBe(302);
+
+    return response.headers.location.split('/').pop();
+};
+
+describe('POST /trips/book', () => {
+
+    test('creates a booking and redirects to confirmation', async () => {
+        const response = await request(app)
+            .post('/trips/book')
+            .send(postSeedData);
+
+        expect(response.status).toBe(302);
+
+        expect(response.headers.location).toMatch(
+            /^\/trips\/confirmation\//
+        );
+
+        let confirmationCode = response.headers.location.split('/').pop();
+
+        expect(confirmationCode).toBeTruthy();
+
+        const booking = await Booking.findOne({ id: confirmationCode });
+
+        expect(booking).not.toBeNull();
+    });
+});
+
+const updateSeedData = {
+    ticketClass: 'premium',
+    selectedDay: 'tuesday'
+};
+
+describe('PUT /api/bookings/:id', () => {
+
+    beforeEach(async () => {
+        await setupBookingAgents();
+    });
+
+    test('rejects unauthenticated requests', async () => {
+    const confirmationCode = await postaBooking();
+    const response = await request(app)
+        .put(`/api/bookings/${confirmationCode}`)
+        .send(updateSeedData);
+
+       expect(response.status).toBe(401);
+   });
+    test('rejects unauthorized users', async() => {
+          const confirmationCode = await postaBooking();
+          const response = await unauthorizedUserAgent
+           .put(`/api/bookings/${confirmationCode}`)
+           .send(updateSeedData);
+
+        expect(response.status).toBe(403);
+    })
+
+    test('returns 404 when booking does not exist', async () => {
+    const response = await userAgent
+        .put('/api/bookings/INVALID-CODE')
+        .send(updateSeedData);
+
+    expect(response.status).toBe(404);
+   });
+
+    test('updates an existing booking', async () => {
+        const confirmationCode = await postaBooking();
+
+        const response = await userAgent
+            .put(`/api/bookings/${confirmationCode}`)
+            .send(updateSeedData);
+          
+        // Check the actual expected status from your controller
+        expect(response.status).toBe(200);
+
+        const updatedBooking = await Booking.findOne({
+            id: confirmationCode
+        });
+
+        expect(updatedBooking).not.toBeNull();
+        expect(updatedBooking.ticketClass).toBe('premium');
+        expect(updatedBooking.selectedDay).toBe('tuesday');
+    });
+});
+
+describe("DELETE /api/bookings/:id",() => {
+
+    beforeEach(async () => {
+        await setupBookingAgents();
+    });
+
+    test('returns 404 when booking does not exist', async () => {
+    const response = await userAgent
+        .delete('/api/bookings/INVALID-CODE')
+
+       expect(response.status).toBe(404);
+    });
+
+   test('returns 200 if successful', async() => {
+        const confirmationCode = await postaBooking();
+
+        const response = await userAgent.delete(`/api/bookings/${confirmationCode}`)
+
+        expect(response.status).toBe(200);
+        expect(response.body.message).toBeTruthy();
+        expect(response.body.id).toEqual(confirmationCode)
+        
+        const isDeleted = await Booking.findOne({id : confirmationCode});
+        expect(isDeleted).toBeNull();
+   })
+   test('rejects unauthorized users', async() => {
+          const confirmationCode = await postaBooking();
+          const response = await unauthorizedUserAgent
+           .delete(`/api/bookings/${confirmationCode}`)
+
+        expect(response.status).toBe(403);
+    })
+})
