@@ -1,7 +1,10 @@
 
 import {
     getTripById as findTripById,
-    getPaginatedTrips
+    getPaginatedTrips,
+    createTrip as saveTrip,
+    updateTripById as modifyTripById,
+    deleteTripById as removeTripById
     // getAllTrips as findAllTrips
 } from '../models/trips.js';
 
@@ -28,6 +31,113 @@ const allowedSeasons = [
     'autumn',
     'winter'
 ];
+
+
+const tripFields = [
+    'name',
+    'description',
+    'region',
+    'startStation',
+    'endStation',
+    'duration',
+    'distance',
+    'highlights',
+    'bestSeason',
+    'operatingMonths',
+    'imageUrl'
+];
+
+const requiredTripFields = [
+    'name',
+    'description',
+    'region',
+    'startStation',
+    'endStation',
+    'duration',
+    'distance',
+    'bestSeason',
+    'operatingMonths'
+];
+
+//NOTE: The following function is used to sanitize and validate the trip payload for both creation and update operations. 
+// It ensures that all required fields are present and correctly formatted, and it returns a sanitized trip object or an error message if validation fails.
+const sanitizeTripPayload = (body, includeId = false) => {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return { error: 'A valid JSON object is required.' };
+    }
+
+    const requiredFields = includeId
+        ? ['id', ...requiredTripFields]
+        : requiredTripFields;
+
+    const missingFields = requiredFields.filter((field) => {
+        return body[field] === undefined ||
+            body[field] === null ||
+            body[field] === '';
+    });
+
+    if (missingFields.length > 0) {
+        return {
+            error: `Missing required fields: ${missingFields.join(', ')}.`
+        };
+    }
+
+    if (includeId && typeof body.id !== 'string') {
+        return { error: 'Trip ID must be a string.' };
+    }
+
+    if (
+        body.operatingMonths !== undefined &&
+        !Array.isArray(body.operatingMonths)
+    ) {
+        return { error: 'Operating months must be an array.' };
+    }
+
+    if (
+        body.highlights !== undefined &&
+        !Array.isArray(body.highlights)
+    ) {
+        return { error: 'Highlights must be an array.' };
+    }
+
+    const tripData = {};
+
+    for (const field of tripFields) {
+        if (body[field] !== undefined) {
+            tripData[field] = body[field];
+        }
+    }
+
+    if (includeId) {
+        tripData.id = body.id.trim();
+    }
+
+    return { tripData };
+};
+
+const handleTripWriteError = (res, error) => {
+    if (error.code === 11000) {
+        return res.status(409).json({
+            error: 'A trip with this ID already exists.'
+        });
+    }
+
+    if (error.name === 'ValidationError') {
+        return res.status(400).json({
+            error: 'Invalid trip data.',
+            details: Object.values(error.errors).map(
+                (item) => item.message
+            )
+        });
+    }
+
+    console.error('Trip write error:', error);
+
+    return res.status(500).json({
+        error: 'Unable to complete the trip operation.'
+    });
+};
+
 
 // Parse positive integer query parameters
 const parsePositiveInteger = (value, defaultValue) => {
@@ -254,6 +364,90 @@ export async function getTripById(req, res) {
         });
     }
 }
+
+// NOTE: ADDED update and delete controllers for trip management as it was missing in the original code.
+// These controllers handle updating and deleting trips by their ID, ensuring proper validation and error handling.
+// This is to ensure the trips get proper testing and management capabilities through the API, which was previously lacking.
+
+// POST /api/trips
+export async function createTrip(req, res) {
+    try {
+        const { tripData, error } = sanitizeTripPayload(req.body, true);
+
+        if (error) {
+            return res.status(400).json({ error });
+        }
+
+        const existingTrip = await findTripById(tripData.id);
+
+        if (existingTrip) {
+            return res.status(409).json({
+                error: 'A trip with this ID already exists.'
+            });
+        }
+
+        const trip = await saveTrip(tripData);
+
+        return res.status(201).json({
+            message: 'Trip created successfully.',
+            data: trip
+        });
+    } catch (error) {
+        return handleTripWriteError(res, error);
+    }
+}
+
+// PUT /api/trips/:id
+export async function updateTrip(req, res) {
+    try {
+        const { tripData, error } = sanitizeTripPayload(
+            req.body
+        );
+
+        if (error) {
+            return res.status(400).json({ error });
+        }
+
+        const trip = await modifyTripById(
+            req.params.id,
+            tripData
+        );
+
+        if (!trip) {
+            return res.status(404).json({
+                error: 'Trip not found'
+            });
+        }
+
+        return res.status(200).json({
+            message: 'Trip updated successfully.',
+            data: trip
+        });
+    } catch (error) {
+        return handleTripWriteError(res, error);
+    }
+}
+
+// DELETE /api/trips/:id
+export async function deleteTrip(req, res) {
+    try {
+        const trip = await removeTripById(req.params.id);
+
+        if (!trip) {
+            return res.status(404).json({
+                error: 'Trip not found'
+            });
+        }
+
+        return res.status(200).json({
+            message: 'Trip deleted successfully.',
+            data: trip
+        });
+    } catch (error) {
+        return handleTripWriteError(res, error);
+    }
+}
+
 
 // =====================================
 // EJS PAGE CONTROLLERS

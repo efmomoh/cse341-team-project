@@ -308,7 +308,7 @@
         }
       }
     },
-     "/api/bookings/mine": {
+    "/api/bookings/mine": {
       "get": {
         "summary": "Retrieve bookings for the logged-in user",
         "description": "Returns bookings belonging to the authenticated user.",
@@ -317,7 +317,7 @@
         ],
         "responses": {
           "200": {
-            "description": "A JSON array of the authenticated user's booking objects."
+            "description": "User bookings retrieved successfully."
           },
           "401": {
             "description": "Unauthorized - user must be logged in."
@@ -325,8 +325,9 @@
           "500": {
             "description": "Server error while fetching user bookings."
           }
-        },
-
+        }
+      }
+    },
     "/api/bookings/{id}": {
       "get": {
         "summary": "Retrieve a single booking by its confirmation ID",
@@ -600,3 +601,4 @@
   },
   "tags": []
 }
+

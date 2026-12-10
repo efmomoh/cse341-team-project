@@ -45,18 +45,19 @@ const deleteBookingById = async (bookingId) => {
 };
 
 
+// I removed the commented-out versions of updateBookingById and deleteBookingById since they are already defined above.
 
-const updateBookingById = async (bookingId, updates) => {
-  return Booking.findOneAndUpdate(
-    { id: bookingId },
-    { $set: updates },
-    { new: true, runValidators: true }
-  ).lean();
-};
+// const updateBookingById = async (bookingId, updates) => {
+//   return Booking.findOneAndUpdate(
+//     { id: bookingId },
+//     { $set: updates },
+//     { new: true, runValidators: true }
+//   ).lean();
+// };
 
-const deleteBookingById = async (bookingId) => {
-  return Booking.findOneAndDelete({ id: bookingId }).lean();
-};
+// const deleteBookingById = async (bookingId) => {
+//   return Booking.findOneAndDelete({ id: bookingId }).lean();
+// };
 
 const getPaginatedBookings = async ({page, limit, sort, order,filter = {}}) => {
   const skip  = (page - 1) * limit;

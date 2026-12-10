@@ -1,3 +1,5 @@
+let currentBookings = []; // move this declaration to the top of the file to make it accessible in other functions
+
 const parseJsonSafely = async (response) => {
     try {
         return await response.json();
@@ -94,37 +96,38 @@ const hookBookingsAdmin = async () => {
     let totalPageNumber;
 
     const getTotalPageNumber = (response) => response.pagination.totalPages;
-    const updatePaginationInfo = (currentPage,totalPage,element) => element.textContent = `page ${currentPage} of ${totalPage}`
+    const updatePaginationInfo = (currentPage, totalPage, element) => element.textContent = `page ${currentPage} of ${totalPage}`
     const paginationInfoEl = document.querySelector(".pagination-info");
-    
-    const navigateToPage = async(targetPage,querystring) => {
-         let response;
-         if(!querystring){
-           response  =  await loadBookings(targetPage);
-         }else{
-            response = await loadBookings(targetPage,querystring)
-         }         
-          if(!response.errors){
-               totalPageNumber = getTotalPageNumber(response)
-               userPageNumber = targetPage;
-               updatePaginationInfo(userPageNumber,totalPageNumber,paginationInfoEl);
-          }
+
+    const navigateToPage = async (targetPage, querystring) => {
+        let response;
+        if (!querystring) {
+            response = await loadBookings(targetPage);
+        } else {
+            response = await loadBookings(targetPage, querystring)
+        }
+        if (!response.errors) {
+            totalPageNumber = getTotalPageNumber(response)
+            userPageNumber = targetPage;
+            updatePaginationInfo(userPageNumber, totalPageNumber, paginationInfoEl);
+        }
     }
 
-    filter.addEventListener("click",async()=> {
-        const queryObject = extractQueryParams(monthEl,yearEl,ticketEl)
-         const queryString = new URLSearchParams(queryObject).toString();
-         await navigateToPage(userPageNumber,queryString);
+    filter.addEventListener("click", async () => {
+        const queryObject = extractQueryParams(monthEl, yearEl, ticketEl)
+        const queryString = new URLSearchParams(queryObject).toString();
+        await navigateToPage(userPageNumber, queryString);
     })
-    clearFilter.addEventListener("click",async() => {
+    clearFilter.addEventListener("click", async () => {
         monthEl.value = "";
         yearEl.value = "";
         ticketEl.value = "";
         await navigateToPage(userPageNumber);
-        clearFilter.disabled   = true;
+        clearFilter.disabled = true;
     })
 
-    let currentBookings = [];
+    // let currentBookings = []; move this declaration to the top of the file to make it accessible in other functions
+    // becuuse it was declared but never used.
 
     const showFeedback = (message) => {
         if (!feedbackEl) {
@@ -150,17 +153,19 @@ const hookBookingsAdmin = async () => {
         editErrorEl.hidden = !message;
     };
 
-    const addPassengerRow = (passenger = {}) => {
-        if (!editPassengersContainer || !editPassengerTemplate) {
-            return;
-        }
-        if (editPassengersContainer.children.length >= 8) {
-            showEditError('A booking can have at most 8 passengers.');
-            return;
-        }
-        editErrorEl.textContent = message;
-        editErrorEl.hidden = !message;
-    };
+    // I commented out the original addPassengerRow function because it is a duplicate.
+
+    // const addPassengerRow = (passenger = {}) => {
+    //     if (!editPassengersContainer || !editPassengerTemplate) {
+    //         return;
+    //     }
+    //     if (editPassengersContainer.children.length >= 8) {
+    //         showEditError('A booking can have at most 8 passengers.');
+    //         return;
+    //     }
+    //     editErrorEl.textContent = message;
+    //     editErrorEl.hidden = !message;
+    // };
 
     const addPassengerRow = (passenger = {}) => {
         if (!editPassengersContainer || !editPassengerTemplate) {
@@ -219,343 +224,340 @@ const hookBookingsAdmin = async () => {
         editPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
 
-        const rowFragment = editPassengerTemplate.content.cloneNode(true);
-        rowFragment.querySelector('[data-passenger-field="firstName"]').value = passenger.firstName || '';
-        rowFragment.querySelector('[data-passenger-field="lastName"]').value = passenger.lastName || '';
-        rowFragment.querySelector('[data-passenger-field="email"]').value = passenger.email || '';
-        rowFragment.querySelector('[data-passenger-field="phone"]').value = passenger.phone || '';
+    const rowFragment = editPassengerTemplate.content.cloneNode(true);
+    rowFragment.querySelector('[data-passenger-field="firstName"]').value = passenger.firstName || '';
+    rowFragment.querySelector('[data-passenger-field="lastName"]').value = passenger.lastName || '';
+    rowFragment.querySelector('[data-passenger-field="email"]').value = passenger.email || '';
+    rowFragment.querySelector('[data-passenger-field="phone"]').value = passenger.phone || '';
 
-        const removeBtn = rowFragment.querySelector('[data-action="remove-passenger"]');
-        removeBtn.addEventListener('click', (event) => {
-            if (editPassengersContainer.children.length <= 1) {
-                showEditError('A booking must include at least 1 passenger.');
-                return;
-            }
-            event.currentTarget.closest('.edit-passenger-row')?.remove();
-            showEditError('');
-        });
-
-        editPassengersContainer.appendChild(rowFragment);
-    };
-
-    const closeEditPanel = () => {
-        if (!editPanel) {
+    const removeBtn = rowFragment.querySelector('[data-action="remove-passenger"]');
+    removeBtn.addEventListener('click', (event) => {
+        if (editPassengersContainer.children.length <= 1) {
+            showEditError('A booking must include at least 1 passenger.');
             return;
         }
-        editPanel.hidden = true;
+        event.currentTarget.closest('.edit-passenger-row')?.remove();
         showEditError('');
-    };
+    });
 
-    const openEditPanel = (booking) => {
-        if (!editPanel || !editForm) {
-            return;
-        }
+    editPassengersContainer.appendChild(rowFragment);
+};
 
-        editIdInput.value = booking.id;
-        editIdLabel.textContent = booking.id;
-        editTicketClass.value = booking.ticketClass || '';
-        editSelectedDay.value = String(booking.selectedDay || 'monday').toLowerCase();
+const closeEditPanel = () => {
+    if (!editPanel) {
+        return;
+    }
+    editPanel.hidden = true;
+    showEditError('');
+};
 
-        editPassengersContainer.replaceChildren();
-        const passengers = Array.isArray(booking.passengers) && booking.passengers.length > 0
-            ? booking.passengers
-            : [{}];
-        passengers.forEach((passenger) => addPassengerRow(passenger));
+const openEditPanel = (booking) => {
+    if (!editPanel || !editForm) {
+        return;
+    }
 
-        showEditError('');
-        editPanel.hidden = false;
-        editPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    };
+    editIdInput.value = booking.id;
+    editIdLabel.textContent = booking.id;
+    editTicketClass.value = booking.ticketClass || '';
+    editSelectedDay.value = String(booking.selectedDay || 'monday').toLowerCase();
 
-    const renderBookings = (bookings) => {
-        listEl.replaceChildren();
+    editPassengersContainer.replaceChildren();
+    const passengers = Array.isArray(booking.passengers) && booking.passengers.length > 0
+        ? booking.passengers
+        : [{}];
+    passengers.forEach((passenger) => addPassengerRow(passenger));
 
-        if (!Array.isArray(bookings) || bookings.length === 0) {
-            if (emptyEl) {
-                emptyEl.hidden = false;
-            }
-            return;
-        }
+    showEditError('');
+    editPanel.hidden = false;
+    editPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+};
 
+const renderBookings = (bookings) => {
+    listEl.replaceChildren();
+
+    if (!Array.isArray(bookings) || bookings.length === 0) {
         if (emptyEl) {
-            emptyEl.hidden = true;
+            emptyEl.hidden = false;
         }
+        return;
+    }
 
-        const fragment = document.createDocumentFragment();
+    if (emptyEl) {
+        emptyEl.hidden = true;
+    }
 
-        bookings.forEach((booking) => {
-            const card = templateEl.content.cloneNode(true);
-            const passengers = Array.isArray(booking.passengers) ? booking.passengers : [];
+    const fragment = document.createDocumentFragment();
 
-            card.querySelector('[data-field="id"]').textContent = booking.id || 'N/A';
-            card.querySelector('[data-field="tripId"]').textContent = booking.tripId || 'N/A';
-            card.querySelector('[data-field="scheduleId"]').textContent = `#${booking.scheduleId}`;
-            card.querySelector('[data-field="ticketClass"]').textContent = booking.ticketClass || 'N/A';
-            card.querySelector('[data-field="selectedDay"]').textContent = booking.selectedDay || 'N/A';
-            card.querySelector('[data-field="passengerCount"]').textContent = String(passengers.length);
+    bookings.forEach((booking) => {
+        const card = templateEl.content.cloneNode(true);
+        const passengers = Array.isArray(booking.passengers) ? booking.passengers : [];
 
-            const formattedDate = booking.createdAt
-                ? new Date(booking.createdAt).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric'
-                })
-                : 'N/A';
-            card.querySelector('[data-field="createdAt"]').textContent = formattedDate;
+        card.querySelector('[data-field="id"]').textContent = booking.id || 'N/A';
+        card.querySelector('[data-field="tripId"]').textContent = booking.tripId || 'N/A';
+        card.querySelector('[data-field="scheduleId"]').textContent = `#${booking.scheduleId}`;
+        card.querySelector('[data-field="ticketClass"]').textContent = booking.ticketClass || 'N/A';
+        card.querySelector('[data-field="selectedDay"]').textContent = booking.selectedDay || 'N/A';
+        card.querySelector('[data-field="passengerCount"]').textContent = String(passengers.length);
 
-            const passengerListEl = card.querySelector('[data-field="passengers"]');
-            passengers.forEach((passenger) => {
-                const li = document.createElement('li');
-                li.textContent = `${passenger.firstName} ${passenger.lastName} — ${passenger.email} (${passenger.phone})`;
-                passengerListEl.appendChild(li);
+        const formattedDate = booking.createdAt
+            ? new Date(booking.createdAt).toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric'
+            })
+            : 'N/A';
+        card.querySelector('[data-field="createdAt"]').textContent = formattedDate;
+
+        const passengerListEl = card.querySelector('[data-field="passengers"]');
+        passengers.forEach((passenger) => {
+            const li = document.createElement('li');
+            li.textContent = `${passenger.firstName} ${passenger.lastName} — ${passenger.email} (${passenger.phone})`;
+            passengerListEl.appendChild(li);
+        });
+
+        const linkEl = card.querySelector('[data-field="confirmationLink"]');
+        linkEl.href = `/trips/confirmation/${encodeURIComponent(booking.id)}`;
+
+        const editBtn = card.querySelector('[data-action="edit"]');
+        if (editBtn) {
+            editBtn.addEventListener('click', () => {
+                showFeedback('');
+                openEditPanel(booking);
             });
-
-            const linkEl = card.querySelector('[data-field="confirmationLink"]');
-            linkEl.href = `/trips/confirmation/${encodeURIComponent(booking.id)}`;
-
-            const editBtn = card.querySelector('[data-action="edit"]');
-            if (editBtn) {
-                editBtn.addEventListener('click', () => {
-                    showFeedback('');
-                    openEditPanel(booking);
-                });
-            }
-
-            const deleteBtn = card.querySelector('[data-action="delete"]');
-            if (deleteBtn) {
-                deleteBtn.addEventListener('click', async () => {
-                    if (deleteBtn.dataset.confirming !== 'true') {
-                        deleteBtn.dataset.confirming = 'true';
-                        deleteBtn.textContent = 'Confirm Delete?';
-                        return;
-                    }
-
-                    deleteBtn.disabled = true;
-                    deleteBtn.textContent = 'Deleting...';
-                    showError('');
-                    showFeedback('');
-
-                    try {
-                        const response = await fetch(`/api/bookings/${encodeURIComponent(booking.id)}`, {
-                            method: 'DELETE'
-                        });
-
-                        if (response.status === 401) {
-                            window.location.href = '/login';
-                            return;
-                        }
-
-                        const payload = await parseJsonSafely(response);
-                        if (!response.ok) {
-                            throw new Error(payload.error || payload.message || 'Unable to delete booking.');
-                        }
-
-                        if (editIdInput && editIdInput.value === booking.id) {
-                            closeEditPanel();
-                        }
-
-                        currentBookings = currentBookings.filter((item) => item.id !== booking.id);
-                        renderBookings(currentBookings);
-                        showFeedback(`Booking ${booking.id} was deleted.`);
-                    } catch (err) {
-                        deleteBtn.disabled = false;
-                        deleteBtn.dataset.confirming = 'false';
-                        deleteBtn.textContent = 'Delete';
-                        showError(err.message || 'Unable to delete booking.');
-                    }
-                });
-            }
-
-            fragment.appendChild(card);
-        });
-
-        listEl.appendChild(fragment);
-    };   
-    const loadBookings = async (page,queryString) => {
-        if (loadingEl) {
-            loadingEl.hidden = false;
         }
-        showError('');
 
-        try {
-            const url = queryString ? `/api/bookings?page=${page}&limit=10&${queryString} `: `/api/bookings?page=${page}&limit=10`
-            const response = await fetch(url);
-            if (response.status === 401) {
-                window.location.href = '/login';
-                return null;
-            }
-
-            if (!response.ok) {
-                const payload = await parseJsonSafely(response);
-                throw new Error(payload.error || payload.message || `Failed to load bookings (${response.status})`);
-            }
-
-            const payload = await response.json();
-            currentBookings = Array.isArray(payload) ? payload : payload.bookings || [];
-           
-            renderBookings(currentBookings);
-            return payload;
-        } catch (err) {
-            showError(err.message || 'Unable to load bookings right now. Please try again in a moment.');
-            return null;
-        } finally {
-            if (loadingEl) {
-                loadingEl.hidden = true;
-            }
-        }
-    };
-
-    if (editAddPassengerBtn) {
-        editAddPassengerBtn.addEventListener('click', () => {
-            showEditError('');
-            addPassengerRow();
-        });
-    }
-
-    if (editCancelBtn) {
-        editCancelBtn.addEventListener('click', closeEditPanel);
-    }
-
-    if (editForm) {
-        editForm.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            showEditError('');
-            showError('');
-            showFeedback('');
-
-            const bookingId = editIdInput.value;
-            const rows = Array.from(editPassengersContainer.querySelectorAll('.edit-passenger-row'));
-            const passengers = rows.map((row) => ({
-                firstName: row.querySelector('[data-passenger-field="firstName"]').value.trim(),
-                lastName: row.querySelector('[data-passenger-field="lastName"]').value.trim(),
-                email: row.querySelector('[data-passenger-field="email"]').value.trim(),
-                phone: row.querySelector('[data-passenger-field="phone"]').value.trim()
-            }));
-
-            try {
-                const response = await fetch(`/api/bookings/${encodeURIComponent(bookingId)}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        ticketClass: editTicketClass.value.trim(),
-                        selectedDay: editSelectedDay.value,
-                        passengers
-                    })
-                });
-
-                if (response.status === 401) {
-                    window.location.href = '/login';
+        const deleteBtn = card.querySelector('[data-action="delete"]');
+        if (deleteBtn) {
+            deleteBtn.addEventListener('click', async () => {
+                if (deleteBtn.dataset.confirming !== 'true') {
+                    deleteBtn.dataset.confirming = 'true';
+                    deleteBtn.textContent = 'Confirm Delete?';
                     return;
                 }
 
-                const payload = await parseJsonSafely(response);
-                if (!response.ok) {
-                    throw new Error(payload.error || payload.message || 'Unable to update booking.');
+                deleteBtn.disabled = true;
+                deleteBtn.textContent = 'Deleting...';
+                showError('');
+                showFeedback('');
+
+                try {
+                    const response = await fetch(`/api/bookings/${encodeURIComponent(booking.id)}`, {
+                        method: 'DELETE'
+                    });
+
+                    if (response.status === 401) {
+                        window.location.href = '/login';
+                        return;
+                    }
+
+                    const payload = await parseJsonSafely(response);
+                    if (!response.ok) {
+                        throw new Error(payload.error || payload.message || 'Unable to delete booking.');
+                    }
+
+                    if (editIdInput && editIdInput.value === booking.id) {
+                        closeEditPanel();
+                    }
+
+                    currentBookings = currentBookings.filter((item) => item.id !== booking.id);
+                    renderBookings(currentBookings);
+                    showFeedback(`Booking ${booking.id} was deleted.`);
+                } catch (err) {
+                    deleteBtn.disabled = false;
+                    deleteBtn.dataset.confirming = 'false';
+                    deleteBtn.textContent = 'Delete';
+                    showError(err.message || 'Unable to delete booking.');
                 }
+            });
+        }
 
-                closeEditPanel();
-                await navigateToPage(userPageNumber)
-                showFeedback(`Booking ${bookingId} was updated.`);
-            } catch (err) {
-                showEditError(err.message || 'Unable to save booking changes.');
-            }
-        });
+        fragment.appendChild(card);
+    });
+
+    listEl.appendChild(fragment);
+};
+const loadBookings = async (page, queryString) => {
+    if (loadingEl) {
+        loadingEl.hidden = false;
     }
-    
-   
-    
+    showError('');
 
-    const getTicketClass = async() => {
+    try {
+        const url = queryString ? `/api/bookings?page=${page}&limit=10&${queryString} ` : `/api/bookings?page=${page}&limit=10`
+        const response = await fetch(url);
+        if (response.status === 401) {
+            window.location.href = '/login';
+            return null;
+        }
+
+        if (!response.ok) {
+            const payload = await parseJsonSafely(response);
+            throw new Error(payload.error || payload.message || `Failed to load bookings (${response.status})`);
+        }
+
+        const payload = await response.json();
+        currentBookings = Array.isArray(payload) ? payload : payload.bookings || [];
+
+        renderBookings(currentBookings);
+        return payload;
+    } catch (err) {
+        showError(err.message || 'Unable to load bookings right now. Please try again in a moment.');
+        return null;
+    } finally {
+        if (loadingEl) {
+            loadingEl.hidden = true;
+        }
+    }
+};
+
+if (editAddPassengerBtn) {
+    editAddPassengerBtn.addEventListener('click', () => {
+        showEditError('');
+        addPassengerRow();
+    });
+}
+
+if (editCancelBtn) {
+    editCancelBtn.addEventListener('click', closeEditPanel);
+}
+
+if (editForm) {
+    editForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        showEditError('');
+        showError('');
+        showFeedback('');
+
+        const bookingId = editIdInput.value;
+        const rows = Array.from(editPassengersContainer.querySelectorAll('.edit-passenger-row'));
+        const passengers = rows.map((row) => ({
+            firstName: row.querySelector('[data-passenger-field="firstName"]').value.trim(),
+            lastName: row.querySelector('[data-passenger-field="lastName"]').value.trim(),
+            email: row.querySelector('[data-passenger-field="email"]').value.trim(),
+            phone: row.querySelector('[data-passenger-field="phone"]').value.trim()
+        }));
+
         try {
-            const response = await fetch('/api/ticketclass');
-            if(!response.ok){
-                  return "Unable to load data, try again later";
+            const response = await fetch(`/api/bookings/${encodeURIComponent(bookingId)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ticketClass: editTicketClass.value.trim(),
+                    selectedDay: editSelectedDay.value,
+                    passengers
+                })
+            });
+
+            if (response.status === 401) {
+                window.location.href = '/login';
+                return;
             }
-            return await response.json();
-        } catch (error) {
-            console.log("An error occured while fetching ticket class", error)
-            return "An error occured";
+
+            const payload = await parseJsonSafely(response);
+            if (!response.ok) {
+                throw new Error(payload.error || payload.message || 'Unable to update booking.');
+            }
+
+            closeEditPanel();
+            await navigateToPage(userPageNumber)
+            showFeedback(`Booking ${bookingId} was updated.`);
+        } catch (err) {
+            showEditError(err.message || 'Unable to save booking changes.');
         }
-    }
+    });
+}
 
-    const renderTickets = async() => {
-        const ticket = await getTicketClass();
-        if(ticket.ticketClass){
-           ticket.ticketClass.forEach( t => {
-             const option =  document.createElement('option');
-             option.value = t.class;
-             option.textContent = t.class;
-             ticketEl.appendChild(option);
-           })
+
+
+
+const getTicketClass = async () => {
+    try {
+        const response = await fetch('/api/ticketclass');
+        if (!response.ok) {
+            return "Unable to load data, try again later";
         }
-    };
-
-    if (editAddPassengerBtn) {
-        editAddPassengerBtn.addEventListener('click', () => {
-            showEditError('');
-            addPassengerRow();
-        });
+        return await response.json();
+    } catch (error) {
+        console.log("An error occured while fetching ticket class", error)
+        return "An error occured";
     }
+}
 
-  const extractQueryParams = (monthEl, yearEl, ticketEl) => {
-  const queryParams = {};
-
-  if (ticketEl.value !== "") {
-    queryParams.ticketClass = ticketEl.value;
-  }
-
-  const year = yearEl.value.trim();
-  const monthInput = monthEl.value;
-  const month = monthInput ? Number(monthInput.split("-")[1]) : null;
-
-  // Validate that month and year are either both filled or both empty
-  if ((year && !month) || (month && !year)) {
-    const notify = document.querySelector("#query-notify");
-    notify.textContent = !year ? "Enter a year" : "Select a month to proceed";
-
-    setTimeout(() => {
-      notify.textContent = "";
-    }, 5000);
-
-    return null; 
-  }
-
-  if (year && month) {
-    queryParams.year = Number(year);
-    queryParams.month = month;
-  }
-
-  return queryParams;
+const renderTickets = async () => {
+    const ticket = await getTicketClass();
+    if (ticket.ticketClass) {
+        ticket.ticketClass.forEach(t => {
+            const option = document.createElement('option');
+            option.value = t.class;
+            option.textContent = t.class;
+            ticketEl.appendChild(option);
+        })
+    }
 };
 
-    
-    await navigateToPage(userPageNumber + 1)
-    await renderTickets();
+if (editAddPassengerBtn) {
+    editAddPassengerBtn.addEventListener('click', () => {
+        showEditError('');
+        addPassengerRow();
+    });
+}
 
-    document.querySelector(".pagination-controls").addEventListener("click",async(event) => {
-        const clickedElement  = event.target;
-        const userAction = clickedElement.closest("[data-action]")
+const extractQueryParams = (monthEl, yearEl, ticketEl) => {
+    const queryParams = {};
 
-        if(!userAction) return;
+    if (ticketEl.value !== "") {
+        queryParams.ticketClass = ticketEl.value;
+    }
 
-        const action = userAction.dataset.action;
+    const year = yearEl.value.trim();
+    const monthInput = monthEl.value;
+    const month = monthInput ? Number(monthInput.split("-")[1]) : null;
 
-        if(action === 'previous'){
-            if(userPageNumber === 1){
-                return
-            }
-            else if(userPageNumber > 1) {
-                await navigateToPage(userPageNumber - 1)
-            }
-        }else if(action === 'next'){
-                if(userPageNumber  <  totalPageNumber){
-                    await navigateToPage(userPageNumber + 1)
-                }
-        }
-    })
-    
+    // Validate that month and year are either both filled or both empty
+    if ((year && !month) || (month && !year)) {
+        const notify = document.querySelector("#query-notify");
+        notify.textContent = !year ? "Enter a year" : "Select a month to proceed";
 
+        setTimeout(() => {
+            notify.textContent = "";
+        }, 5000);
+
+        return null;
+    }
+
+    if (year && month) {
+        queryParams.year = Number(year);
+        queryParams.month = month;
+    }
+
+    return queryParams;
 };
+
+
+await navigateToPage(userPageNumber + 1)
+await renderTickets();
+
+document.querySelector(".pagination-controls").addEventListener("click", async (event) => {
+    const clickedElement = event.target;
+    const userAction = clickedElement.closest("[data-action]")
+
+    if (!userAction) return;
+
+    const action = userAction.dataset.action;
+
+    if (action === 'previous') {
+        if (userPageNumber === 1) {
+            return
+        }
+        else if (userPageNumber > 1) {
+            await navigateToPage(userPageNumber - 1)
+        }
+    } else if (action === 'next') {
+        if (userPageNumber < totalPageNumber) {
+            await navigateToPage(userPageNumber + 1)
+        }
+    }
+});
 
 document.addEventListener('DOMContentLoaded', () => {
     hookTrainsCatalog();
