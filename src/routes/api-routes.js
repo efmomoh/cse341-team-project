@@ -18,6 +18,7 @@ import {
     deleteUserHandler,
     getAllUsersHandler
 } from '../controllers/user-admin.js';
+import { getAllStations, getStationById } from '../controllers/stations.js';
 
 const router = Router();
 
@@ -488,5 +489,44 @@ router.delete('/api/users/:id', requireApiLogin, deleteUserHandler);
 // route to getAllTicketClass
 router.get('/api/ticketclass',requireApiLogin,getAllTicketClasses)
 
+/**
+ * @swagger
+ * /api/stations:
+ *   get:
+ *     summary: Retrieve all railway stations
+ *     description: Returns all railway stations sorted alphabetically by name.
+ *     tags:
+ *       - Stations
+ *     responses:
+ *       200:
+ *         description: List of railway stations retrieved successfully
+ *       500:
+ *         description: Server error while fetching stations
+ */
+router.get('/api/stations', getAllStations);
+
+/**
+ * @swagger
+ * /api/stations/{id}:
+ *   get:
+ *     summary: Retrieve a single railway station by ID
+ *     tags:
+ *       - Stations
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Unique station identifier (e.g., nagoya)
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Station found and returned as JSON
+ *       404:
+ *         description: Station not found
+ *       500:
+ *         description: Server error while fetching station
+ */
+router.get('/api/stations/:id', getStationById);
 
 export default router;
