@@ -23,6 +23,10 @@ const initializeDatabase = async (db) => {
     await collection.insertMany(documents);
   }
 
+  // Initialize the trips collection and enforce unique trip IDs.
+  const trips = db.collection('trips');
+  await trips.createIndex({ id: 1 }, { unique: true });
+
   const bookings = db.collection('bookings');
   await bookings.deleteMany({});
   await bookings.createIndex({ id: 1 }, { unique: true });

@@ -36,3 +36,30 @@ export const getPaginatedTrips = async ({
 
     return { trips, totalItems };
 };
+
+// NOTE: TO BETTER IMPLEMENT THE API TESTING, THE FOLLOWING FUNCTIONS ARE PROVIDED TO CREATE, UPDATE, AND DELETE TRIPS.
+// THESE FUNCTIONS ARE NOT EXPOSED THROUGH THE API AND ARE INTENDED FOR TESTING PURPOSES ONLY.
+
+// Create a trip
+export async function createTrip(tripData) {
+    const trip = await Trip.create(tripData);
+    return trip.toObject();
+}
+
+// Update a trip using its custom string ID
+export async function updateTripById(id, updates) {
+    return Trip.findOneAndUpdate(
+        { id },
+        { $set: updates },
+        {
+            // new: true, This option is deprecated in Mongoose 6, use returnDocument instead
+            returnDocument: 'after', // Ues 'after' to return the updated document instead of the original
+            runValidators: true
+        }
+    ).lean();
+}
+
+// Delete a trip using its custom string ID
+export async function deleteTripById(id) {
+    return Trip.findOneAndDelete({ id }).lean();
+}

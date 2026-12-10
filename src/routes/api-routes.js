@@ -1,13 +1,18 @@
 import { Router } from 'express';
 import {
-  deleteBooking,
-  getAllBookings,
-  getBookingById,
-  updateBooking,
+    deleteBooking,
+    getAllBookings,
+    getBookingById,
+    updateBooking,
 } from '../controllers/bookings.js';
 import { getMyBookings } from '../controllers/dashboard.js';
 import { scheduleHandler } from '../controllers/schedules.js';
-import { getAllTrips, getTripById } from '../controllers/trips.js';
+import {
+    getAllTrips, getTripById,
+    createTrip,
+    updateTrip,
+    deleteTrip
+} from '../controllers/trips.js';
 import { register, login, logout } from '../controllers/auth.js';
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
 import { getAllTicketClasses } from '../controllers/ticket-class.js';
@@ -157,6 +162,21 @@ router.get('/api/trips/:id/schedules', scheduleHandler);
  */
 router.get('/api/trips', getAllTrips);
 
+// NOTE: ADDED THIS COMMENT TO INDICATE THAT THE FOLLOWING ROUTES ARE FOR TRIP WRITE OPERATIONS AND REQUIRE ADMINISTRATOR ACCESS.
+// THESE ROUTES ARE NOT EXPOSED TO STANDARD USERS AND ARE INTENDED FOR TESTING PURPOSES ONLY.
+// BECAUSE THEY ARE REQUIRED FOR THE TESTING AND WERE NOT INITIALLY ADDED
+
+// Trips write operations - administrator access required
+router.post('/api/trips', requireApiRole('admin'), createTrip);
+
+// NOTE: The following routes are for updating and deleting trips by their unique ID. 
+// They require administrator access and are intended for testing purposes only. Standard users do not have access to these routes.
+router.put('/api/trips/:id', requireApiRole('admin'), updateTrip);
+
+// NOTE: The following route is for deleting a trip by its unique ID.
+// It requires administrator access and is intended for testing purposes only. Standard users do not have access to this route.
+router.delete('/api/trips/:id', requireApiRole('admin'), deleteTrip);
+
 /**
  * @openapi
  * /api/trips/{id}:
@@ -303,62 +323,62 @@ router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
  *       500:
  *         description: Server error while fetching the booking
  */
- router.get('/api/bookings/:id', requireApiLogin, getBookingById);
- /**
- *  @swagger
- * /api/bookings/{id}:
- *   put:
- *     summary: Update a booking by its confirmation ID
- *     description: Admins can update any booking; standard users can update bookings where their email matches a passenger.
- *     tags:
- *       - Bookings
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         description: The unique booking confirmation ID
- *         schema:
- *           type: string
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               ticketClass:
- *                 type: string
- *                 example: standard
- *               selectedDay:
- *                 type: string
- *                 example: friday
- *               passengers:
- *                 type: array
- *                 items:
- *                   type: object
- *                   properties:
- *                     firstName:
- *                       type: string
- *                     lastName:
- *                       type: string
- *                     email:
- *                       type: string
- *                     phone:
- *                       type: string
- *     responses:
- *       200:
- *         description: Booking updated successfully
- *       400:
- *         description: Invalid booking update payload
- *       401:
- *         description: Authentication required
- *       403:
- *         description: Forbidden - not admin or a passenger on this booking
- *       404:
- *         description: Booking not found
- *       500:
- *         description: Server error while updating the booking
- */
+router.get('/api/bookings/:id', requireApiLogin, getBookingById);
+/**
+*  @swagger
+* /api/bookings/{id}:
+*   put:
+*     summary: Update a booking by its confirmation ID
+*     description: Admins can update any booking; standard users can update bookings where their email matches a passenger.
+*     tags:
+*       - Bookings
+*     parameters:
+*       - in: path
+*         name: id
+*         required: true
+*         description: The unique booking confirmation ID
+*         schema:
+*           type: string
+*     requestBody:
+*       required: true
+*       content:
+*         application/json:
+*           schema:
+*             type: object
+*             properties:
+*               ticketClass:
+*                 type: string
+*                 example: standard
+*               selectedDay:
+*                 type: string
+*                 example: friday
+*               passengers:
+*                 type: array
+*                 items:
+*                   type: object
+*                   properties:
+*                     firstName:
+*                       type: string
+*                     lastName:
+*                       type: string
+*                     email:
+*                       type: string
+*                     phone:
+*                       type: string
+*     responses:
+*       200:
+*         description: Booking updated successfully
+*       400:
+*         description: Invalid booking update payload
+*       401:
+*         description: Authentication required
+*       403:
+*         description: Forbidden - not admin or a passenger on this booking
+*       404:
+*         description: Booking not found
+*       500:
+*         description: Server error while updating the booking
+*/
 router.put('/api/bookings/:id', requireApiLogin, updateBooking);
 /** @swagger
  *  /api/bookings/{id}:
@@ -386,11 +406,7 @@ router.put('/api/bookings/:id', requireApiLogin, updateBooking);
  *       500:
  *         description: Server error while deleting the booking
  */
- router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
-
-
-
-
+router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
 
 // Authentication API routes
 router.post('/api/auth/register', register);
@@ -486,7 +502,7 @@ router.put('/api/users/:id', requireApiLogin, updateUserValidationRule, updateUs
 router.delete('/api/users/:id', requireApiLogin, deleteUserHandler);
 
 // route to getAllTicketClass
-router.get('/api/ticketclass',requireApiLogin,getAllTicketClasses)
+router.get('/api/ticketclass', requireApiLogin, getAllTicketClasses)
 
 
 export default router;
