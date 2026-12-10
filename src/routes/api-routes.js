@@ -1,15 +1,16 @@
 import { Router } from 'express';
 import {
-    deleteBooking,
-    getAllBookings,
-    getBookingById,
-    updateBooking
+  deleteBooking,
+  getAllBookings,
+  getBookingById,
+  updateBooking,
 } from '../controllers/bookings.js';
 import { getMyBookings } from '../controllers/dashboard.js';
 import { scheduleHandler } from '../controllers/schedules.js';
 import { getAllTrips, getTripById } from '../controllers/trips.js';
 import { register, login, logout } from '../controllers/auth.js';
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
+import { getAllTicketClasses } from '../controllers/ticket-class.js';
 import {
     getUsersValidationRule,
     updateUserValidationRule,
@@ -22,6 +23,41 @@ const router = Router();
 
 /**
  * @openapi
+ * /api/trips/{id}/schedules:
+ *   get:
+ *     summary: Get schedules for a trip by month
+ *     description: Retrieves schedules associated with a specific trip, optionally filtered by month.
+ *     tags:
+ *       - Schedules
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Unique trip identifier
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: month
+ *         required: false
+ *         description: Month number (1-12)
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 12
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved schedules
+ *       404:
+ *         description: Trip not found
+ *       400:
+ *         description: Invalid data format
+ *       500:
+ *         description: Failed to fetch schedules
+ */
+router.get('/api/trips/:id/schedules', scheduleHandler);
+
+/**
+ * @swagger
  * /api/trips:
  *   get:
  *     summary: Get paginated, searchable, and filterable railway trips
@@ -147,56 +183,82 @@ router.get('/api/trips', getAllTrips);
  */
 router.get('/api/trips/:id', getTripById);
 
+
 /**
- * @openapi
- * /api/trips/{id}/schedules:
+ * @swagger
+ * /api/bookings:
  *   get:
- *     summary: Get schedules for a trip (optionally filtered by month)
+ *     summary: Retrieve paginated bookings
+ *     description: |
+ *       Returns bookings in paginated results of up to 10 records per page.
+ *       Admin users can retrieve all bookings, while non-admin users
+ *       can only retrieve bookings associated with their email address
+ *       as a passenger.
+ *       Results are sorted by creation date in descending order
+ *       (newest first).
  *     tags:
- *       - Schedules
+ *       - Bookings
  *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         description: The unique ID of the trip.
- *         schema:
- *           type: string
  *       - in: query
- *         name: month
+ *         name: page
  *         required: false
- *         description: Optional month number (1-12) to filter schedules.
  *         schema:
  *           type: integer
  *           minimum: 1
- *           maximum: 12
+ *           default: 1
+ *         description: Page number to retrieve.
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 10
+ *           default: 10
+ *         description: Maximum number of bookings per page.
  *     responses:
  *       200:
- *         description: Schedules retrieved successfully.
+ *         description: Paginated bookings retrieved successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 bookings:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     description: Booking object.
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 10
+ *                     totalItems:
+ *                       type: integer
+ *                       example: 25
+ *                     totalPages:
+ *                       type: integer
+ *                       example: 3
+ *                     hasNextPage:
+ *                       type: boolean
+ *                       example: true
+ *                     hasPreviousPage:
+ *                       type: boolean
+ *                       example: false
  *       400:
- *         description: Invalid trip ID or month format.
- *       500:
- *         description: Internal server error.
- */
-router.get('/api/trips/:id/schedules', scheduleHandler);
-
-/**
- * @openapi
- * /api/bookings:
- *   get:
- *     summary: Retrieve bookings for the authenticated user
- *     description: Returns all bookings for admin users, or bookings where the signed-in user's email matches a passenger.
- *     tags:
- *       - Bookings
- *     responses:
- *       200:
- *         description: A JSON array of authorized booking objects
+ *         description: Invalid pagination parameters.
  *       401:
- *         description: Authentication required
+ *         description: Authentication required.
  *       500:
- *         description: Server error while fetching bookings
+ *         description: Server error while fetching bookings.
  */
-router.get('/api/bookings', requireApiLogin, getAllBookings);
 
+router.get('/api/bookings', requireApiLogin, getAllBookings);
 /**
  * @openapi
  * /api/bookings/mine:
@@ -214,12 +276,12 @@ router.get('/api/bookings', requireApiLogin, getAllBookings);
  *         description: Server error while fetching user bookings.
  */
 router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
-
 /**
- * @openapi
+ * @swagger
  * /api/bookings/{id}:
  *   get:
- *     summary: Retrieve a single booking by its confirmation ID
+ *     summary: Retrieve bookings for the authenticated user
+ *     description: Returns all bookings for admin users, or bookings where the signed-in user's email matches a passenger.
  *     tags:
  *       - Bookings
  *     parameters:
@@ -240,6 +302,11 @@ router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
  *         description: Booking not found
  *       500:
  *         description: Server error while fetching the booking
+ */
+ router.get('/api/bookings/:id', requireApiLogin, getBookingById);
+ /**
+ *  @swagger
+ * /api/bookings/{id}:
  *   put:
  *     summary: Update a booking by its confirmation ID
  *     description: Admins can update any booking; standard users can update bookings where their email matches a passenger.
@@ -291,6 +358,10 @@ router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
  *         description: Booking not found
  *       500:
  *         description: Server error while updating the booking
+ */
+router.put('/api/bookings/:id', requireApiLogin, updateBooking);
+/** @swagger
+ *  /api/bookings/{id}:
  *   delete:
  *     summary: Delete a booking by its confirmation ID
  *     description: Admins can delete any booking; standard users can delete bookings where their email matches a passenger.
@@ -300,7 +371,7 @@ router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
  *       - in: path
  *         name: id
  *         required: true
- *         description: The unique booking confirmation ID
+ *         description: The unique booking confirmation ID (e.g., JR00013X35)
  *         schema:
  *           type: string
  *     responses:
@@ -315,17 +386,15 @@ router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
  *       500:
  *         description: Server error while deleting the booking
  */
-router.get('/api/bookings/:id', requireApiLogin, getBookingById);
-router.put('/api/bookings/:id', requireApiLogin, updateBooking);
-router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
+ router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
 
-// Register account
+
+
+
+
+// Authentication API routes
 router.post('/api/auth/register', register);
-
-// Login
 router.post('/api/auth/login', login);
-
-// Logout
 router.post('/api/auth/logout', requireApiLogin, logout);
 
 // Example protected admin API endpoint
@@ -335,6 +404,8 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
         user: req.user
     });
 });
+
+
 
 // User admin page routes
 /**
@@ -413,5 +484,9 @@ router.put('/api/users/:id', requireApiLogin, updateUserValidationRule, updateUs
 
 // delete user
 router.delete('/api/users/:id', requireApiLogin, deleteUserHandler);
+
+// route to getAllTicketClass
+router.get('/api/ticketclass',requireApiLogin,getAllTicketClasses)
+
 
 export default router;

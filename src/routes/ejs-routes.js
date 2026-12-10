@@ -6,6 +6,8 @@ import {
     renderAccountPage,
     renderAdminDashboardPage
 } from '../controllers/auth.js';
+
+
 import {
     requirePageLogin,
     requirePageRole
@@ -35,7 +37,8 @@ router.get('/admin/dashboard', requirePageRole('admin'), renderAdminDashboardPag
 // Standard user dashboard
 router.get('/dashboard', requirePageLogin, renderUserDashboardPage);
 
-// Booking workflow pages
+// Booking workflow pages (Week 3 - Feature Set 3)
+
 router.get('/trips/booking/:scheduleId', bookingPage);
 router.post('/trips/book', processBookingRequest);
 router.get('/trips/confirmation/:confirmationId', confirmationPage);

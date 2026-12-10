@@ -8,7 +8,94 @@ import {
   getBookingById as findBookingById,
   getBookingsByPassengerEmail as findBookingsByPassengerEmail,
   updateBookingById as modifyBookingById,
+  getPaginatedBookings
 } from '../models/bookings.js';
+import { getAllTicketClasses } from '../models/ticket-class.js';
+
+const VALID_DAYS = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+];
+
+const isAdminUser = (user) => user?.role === 'admin';
+
+const normalizeEmail = (email) => {
+  const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const emailPattern = new RegExp(`^${escapeRegex(email)}$`, 'i');
+  return emailPattern;
+}
+
+const isPassengerOnBooking = (user, booking) => {
+  const userEmail = String(user?.email || '').trim().toLowerCase();
+  if (!userEmail || !Array.isArray(booking?.passengers)) {
+    return false;
+  }
+
+  return booking.passengers.some(
+    (passenger) => String(passenger?.email || '').trim().toLowerCase() === userEmail
+  );
+};
+
+const canManageBooking = (user, booking) => {
+  return isAdminUser(user) || isPassengerOnBooking(user, booking);
+};
+
+const sanitizeBookingUpdatePayload = (body) => {
+  if (!body || typeof body !== 'object') {
+    return { error: 'Request body is required.' };
+  }
+
+  const updates = {};
+
+  if (body.ticketClass !== undefined) {
+    const ticketClass = String(body.ticketClass).trim();
+    if (!ticketClass) {
+      return { error: 'Ticket class cannot be empty.' };
+    }
+    updates.ticketClass = ticketClass;
+  }
+
+  if (body.selectedDay !== undefined) {
+    const selectedDay = String(body.selectedDay).trim().toLowerCase();
+    if (!VALID_DAYS.includes(selectedDay)) {
+      return { error: 'Selected day must be a valid day of the week.' };
+    }
+    updates.selectedDay = selectedDay;
+  }
+
+  if (body.passengers !== undefined) {
+    if (!Array.isArray(body.passengers) || body.passengers.length < 1 || body.passengers.length > 8) {
+      return { error: 'A booking must include between 1 and 8 passengers.' };
+    }
+
+    const sanitizedPassengers = [];
+    for (const passenger of body.passengers) {
+      const firstName = String(passenger?.firstName || '').trim();
+      const lastName = String(passenger?.lastName || '').trim();
+      const email = String(passenger?.email || '').trim();
+      const phone = String(passenger?.phone || '').trim();
+
+      if (!firstName || !lastName || !email || !phone) {
+        return { error: 'Every passenger must include firstName, lastName, email, and phone.' };
+      }
+
+      sanitizedPassengers.push({ firstName, lastName, email, phone });
+    }
+
+    updates.passengers = sanitizedPassengers;
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return { error: 'Provide at least one editable field: ticketClass, selectedDay, or passengers.' };
+  }
+
+  return { updates };
+};
 
 const VALID_DAYS = [
   'monday',
@@ -193,12 +280,35 @@ const bookingsAdminPage = (req, res) => {
 // API Controller: Return all bookings for admin, or passenger-matched bookings for standard users
 const getAllBookings = async (req, res) => {
   try {
-    const bookings = isAdminUser(req.user)
-      ? await findAllBookings()
-      : await findBookingsByPassengerEmail(req.user.email);
+    
+    const queryOptions = await parseQueryParams(req);
 
-    return res.status(200).json(bookings);
-  } catch {
+    if(queryOptions.errors){
+       return res.status(400).json(queryOptions.errors)
+    }
+
+    if(!isAdminUser(req.user)){
+        queryOptions.filter["passengers.email"] =  normalizeEmail(req.user.email);
+    }
+
+    const {bookings,totalItems} = await getPaginatedBookings(queryOptions);
+
+    return res.status(200).json({
+      bookings: bookings,
+      pagination: {
+        page: queryOptions.page,
+        limit: queryOptions.limit,
+        totalItems,
+        totalPages: Math.ceil(totalItems/queryOptions.limit),
+        hasNextPage: queryOptions.page * queryOptions.limit < totalItems,
+        hasPreviousPage: queryOptions.page> 1,
+        month: req.query.month? Number(req.query.month) : null,
+        year: req.query.year? Number(req.query.year) : null
+      }
+    })
+    
+  } catch(error) {
+    console.error("error fetching bookings",error);
     return res.status(500).json({ error: 'Failed to fetch bookings' });
   }
 };
@@ -277,6 +387,79 @@ const deleteBooking = async (req, res) => {
     return res.status(500).json({ error: 'Failed to delete booking' });
   }
 };
+
+const parseValidInteger = (value,defaultValue) => {
+   if(value === undefined){
+         return defaultValue
+   }
+   const parsedValue = Number(value);
+   if(!Number.isInteger(parsedValue) || parsedValue < 1){
+       return null
+   }
+   return parsedValue;
+}
+const errorMessage =  (field, message) => {
+  return {
+    errors: {
+      field: field,
+      message: message
+    }
+  }
+}
+
+const parseQueryParams =  async(req) => {
+
+   const page = parseValidInteger(req.query.page,1);
+   const limit = parseValidInteger(req.query.limit,10);
+   const ticketClass = req.query.ticketClass?? null;
+   let month = req.query.month?? null;
+   let year  =  req.query.year ?? null;
+
+   
+   if(!page || !limit || limit > 10){
+     return errorMessage("pagination","Limit and page must be valid positive integer. Maximum limit is 10")
+   }
+
+   const sort = "createdAt";
+   const order = -1;
+   const filter = {}
+
+   if(ticketClass){
+     const fetchedTicketClass = await getAllTicketClasses();
+     const knownTicketClass = fetchedTicketClass.map( t => t.class);
+     if(!knownTicketClass.includes(ticketClass)) return errorMessage("ticketClass", "Provide a valid ticket class")
+     filter.ticketClass  = ticketClass;
+   }
+
+   if((month && !year) || (year && !month)){
+       return errorMessage("Filter","Month and year should be provided, and must be valid integers. Year starts from 2026, and month 1-12")
+    }
+ 
+   if(month){ 
+        if(month.trim() === '') return errorMessage("month","month cannot be null")
+        if(Number.isNaN(Number(month))) return errorMessage("month", "month should be a valid positive integer")
+        month = Number(month);
+        if(!Number.isInteger(month)) return errorMessage("month","Month must be a valid integer");
+        if(month < 1 || month > 12)  return errorMessage("month","month should be between 1 and 12");
+   }
+
+   if(year){
+     if(year.trim() === '') return errorMessage("year","year cannot be null")
+    if(Number.isNaN(Number(year)))  return errorMessage("year", "year should be a valid positive integer")
+    year = Number(year);
+    if(!Number.isInteger(year)) return errorMessage("year", "year should be a valid integer")
+    if(year < 2026) return errorMessage("year", 'Year starts at 2026')
+   }
+
+    if(month && year){
+     filter.createdAt = {
+        $gte: new Date(Date.UTC(year, month - 1, 1)),
+        $lt : new Date(Date.UTC(year, month, 1))
+       }
+   }
+
+   return {page,limit,sort,order,filter};
+}
 
 export {
   bookingPage,
