@@ -17,6 +17,7 @@
 
 @import 'layout/all-layouts.css' layer(layout);
 @import 'auth.css';
+@import 'admin-page.css' layer(utilities);
 
 /* Feature Set 4: Trains Pagination Controls */
 .trains-state[hidden],
@@ -75,4 +76,236 @@
     font-weight: 600;
     min-width: 110px;
     text-align: center;
+}
+
+/* Feature Set 4: Protected Booking Admin Actions & Edit Form */
+.bookings-state[hidden],
+.booking-edit-panel[hidden],
+.bookings-error[hidden] {
+    display: none;
+}
+
+.admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.bookings-feedback {
+    background-color: #e6f4ea;
+    border: 1px solid #81c995;
+    color: #137333;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+}
+
+.booking-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.booking-card-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.booking-btn {
+    border: none;
+    border-radius: 6px;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+}
+
+.booking-btn:hover:not(:disabled) {
+    opacity: 0.9;
+}
+
+.booking-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.booking-btn-primary {
+    background-color: #1d4ed8;
+    color: #ffffff;
+}
+
+.booking-btn-secondary {
+    background-color: #e2e8f0;
+    color: #1e293b;
+}
+
+.booking-btn-danger {
+    background-color: #dc2626;
+    color: #ffffff;
+}
+
+.booking-edit-panel {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.booking-edit-header,
+.booking-edit-passengers-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.booking-edit-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.booking-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-weight: 600;
+}
+
+.booking-field input,
+.booking-field select,
+.edit-passenger-row input {
+    padding: 0.5rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.edit-passengers-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+}
+
+.edit-passenger-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(120px, 1fr)) auto;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.booking-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1rem;
+}
+
+.pagination-controls {
+    display: flex;
+    justify-content: space-evenly;
+    width: 100%;
+}
+
+/* Heading */
+.query p {
+    flex-basis: 100%;
+    margin: 0;
+    padding-bottom: var(--space-sm);
+    border-bottom: 1px solid var(--clr-border-light);
+}
+
+/* Notification */
+#query-notify {
+    display: none;
+    flex-basis: 100%;
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-sm);
+}
+
+#query-notify:not(:empty) {
+    display: block;
+    background-color: var(--clr-primary-pale);
+    color: var(--clr-text-primary);
+    border: 1px solid var(--clr-primary-light);
+}
+
+/* Select and input fields */
+.query select,
+.query input {
+    min-width: 0;
+    width: 100%;
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--clr-surface);
+    color: var(--clr-text-primary);
+    font: inherit;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.query select:focus,
+.query input:focus {
+    outline: none;
+    border-color: var(--clr-primary);
+    box-shadow: 0 0 0 3px var(--clr-primary-secondary);
+}
+
+/* Labels */
+.query label {
+    display: flex;
+    flex: 1 1 180px;
+    flex-direction: column;
+    gap: var(--space-xs);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--clr-text-secondary);
+}
+
+/* Ticket class select */
+#ticketclass {
+    flex: 1 1 200px;
+    cursor: pointer;
+}
+
+/* Filter buttons */
+.query button {
+    padding: var(--space-sm) var(--space-lg);
+    white-space: nowrap;
+    box-shadow: none;
+}
+
+#filter {
+    background-color: var(--clr-primary);
+    color: white;
+}
+
+#filter:hover {
+    background-color: var(--clr-primary-light);
+}
+
+#clear-filter {
+    background-color: var(--clr-surface-alt);
+    color: var(--clr-text-secondary);
+    border: 1px solid var(--clr-border);
+}
+
+#clear-filter:hover {
+    background-color: var(--clr-border-light);
+}
+
+@media (max-width: 768px) {
+    .edit-passenger-row {
+        grid-template-columns: 1fr;
+    }
 }

@@ -1,0 +1,96 @@
+<%- include('../partials/header')%>
+
+<h1>Account Management</h1>
+<div id="message-container">
+    <p id="message"></p>
+    <span class="clear-message">&times;</span>
+</div>
+
+<section id="user-filters" aria-label="Filter and search users">
+    <div class="filter-group">
+        <label for="user-search-input">Search</label>
+        <input
+            type="search"
+            id="user-search-input"
+            name="search"
+            placeholder="Search by name, username, or email"
+            maxlength="100"
+        >
+    </div>
+
+    <div class="filter-group">
+        <label for="user-role-filter">Role</label>
+        <select id="user-role-filter" name="role">
+            <option value="all">All Roles</option>
+            <option value="admin">Admin</option>
+            <option value="customer">Customer</option>
+        </select>
+    </div>
+
+    <button type="button" id="clear-filters-button">Reset</button>
+</section>
+
+<div id="user-cards-container"></div>
+
+<nav id="user-pagination" class="pagination-controls" aria-label="User list pagination">
+    <button type="button" id="prev-page-button" disabled>Previous</button>
+    <span id="pagination-info">Page 1 of 1</span>
+    <button type="button" id="next-page-button" disabled>Next</button>
+</nav>
+
+<template id="user-card-template">
+    <article class="user-card" data-user-id="">
+        <div class="user-card-header">
+            <div>
+                <span class="user-label">User ID</span>
+                <h2 class="user-id"></h2>
+            </div>
+        </div>
+
+        <dl class="user-specs">
+            <div class="spec-item">
+                <dt>Name</dt>
+                <dd class="user-name"></dd>
+            </div>
+            <div class="spec-item">
+                <dt>Username</dt>
+                <dd class="user-username"></dd>
+            </div>
+            <div class="spec-item">
+                <dt>Email</dt>
+                <dd class="user-email"></dd>
+            </div>
+            <div class="spec-item">
+                <dt>Role</dt>
+                <dd class="user-role"></dd>
+            </div>
+        </dl>
+
+        <div class="user-card-footer">
+            <button class="user-edit-button" data-action="edit">Edit User</button>
+            <button class="user-delete-button" data-action="delete">Delete User</button>
+            
+        </div>
+    </article>
+</template>
+
+<template id="user-edit-form-template">
+    <form class="user-form" data-field="id">
+        <div class="form-group">
+            <label for="name">Name</label>
+            <input type="text" id="name" name="name">
+        </div>
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username">
+        </div>
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email">
+        </div>
+        <button type="submit">Save Changes</button>
+        <button class="user-cancel-button" data-action="cancel">Cancel</button>
+    </form>
+</template>
+<script src="/js/user-admin-page.js" defer></script>
+<%- include('../partials/footer')%>
