@@ -1,28 +1,17 @@
 import { describe,expect,test ,beforeAll} from "vitest";
 import request from 'supertest';
-import {  createAndLoginAgent} from "./user-admin.test.js";
+import { createAndLoginAgent } from "./user-helper.js";
 import Booking from "../src/models/schemas/bookings.js";
-import { schedules } from "../src/models/schemas/schedules.js";
-import Trip from "../src/models/schemas/trips.js";
-import ticketClassSeeds from "../src/db/seeds/ticket-classes.json";
-import schedulesSeed from "../src/db/seeds/schedules.json";
-import tripData from "../src/db/seeds/trips.json";
-import { getDb } from "../src/db/connect.js";
 import app from "../app.js";
+import { randomUUID } from 'node:crypto';
 
 
-const seedBookingDependencies = async () => {
-    const db = getDb();
 
-    await Trip.insertMany(tripData);
-    await schedules.insertMany(schedulesSeed);
-    await db.collection('ticketClasses').insertMany(ticketClassSeeds);
-};
 
 let adminAgent;
 let userAgent;
 
-await beforeAll(async () => {
+beforeAll(async () => {
     const admin = await createAndLoginAgent({
         roleName: 'admin',
         username: 'testing_admin',
@@ -42,7 +31,7 @@ await beforeAll(async () => {
     });
 
     userAgent = customer.agent;
-    await seedBookingDependencies();
+
 });
 
 const seedBookings = async(count) => {
@@ -50,7 +39,7 @@ const seedBookings = async(count) => {
     const seeds = Array.from({length: count},(_, index) => {
         const num = String(index + 1).padStart(2, '0');
         return {
-            id: `HJYUITBNSYI${num}`,
+            id: randomUUID(),
             tripId:'alpine-panorama',
             scheduleId: index + 1,
             ticketClass : ticketClassSeed[ index % ticketClassSeed.length ],
@@ -84,7 +73,7 @@ describe('GET /api/bookings', () => {
         await seedBookings(5);
 
         const response = await adminAgent.get('/api/bookings');
-        console.log(response)
+
 
         expect(response.status).toBe(200);
         expect(response.body.bookings).toHaveLength(5);
