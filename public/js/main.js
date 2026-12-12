@@ -464,7 +464,9 @@ if (editForm) {
         } catch (err) {
             showEditError(err.message || 'Unable to save booking changes.');
         }
+        return null
     });
+    
 }
 
 
