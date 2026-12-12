@@ -277,9 +277,8 @@ router.get('/api/trips/:id', getTripById);
  *       500:
  *         description: Server error while fetching bookings.
  */
-
 router.get('/api/bookings', requireApiLogin, getAllBookings);
-/**
+/** 
  * @openapi
  * /api/bookings/mine:
  *   get:

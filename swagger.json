@@ -308,7 +308,7 @@
         }
       }
     },
-    "/api/bookings/mine": {
+     "/api/bookings/mine": {
       "get": {
         "summary": "Retrieve bookings for the logged-in user",
         "description": "Returns bookings belonging to the authenticated user.",
@@ -325,9 +325,7 @@
           "500": {
             "description": "Server error while fetching user bookings."
           }
-        }
-      }
-    },
+        },
     "/api/bookings/{id}": {
       "get": {
         "summary": "Retrieve a single booking by its confirmation ID",

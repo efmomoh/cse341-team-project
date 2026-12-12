@@ -450,7 +450,7 @@ if (editForm) {
 
             if (response.status === 401) {
                 window.location.href = '/login';
-                return;
+                return null;
             }
 
             const payload = await parseJsonSafely(response);
@@ -468,39 +468,37 @@ if (editForm) {
 }
 
 
-
-
-const getTicketClass = async () => {
-    try {
-        const response = await fetch('/api/ticketclass');
-        if (!response.ok) {
-            return "Unable to load data, try again later";
-        }
-        return await response.json();
-    } catch (error) {
-        console.log("An error occured while fetching ticket class", error)
-        return "An error occured";
-    }
-}
-
-const renderTickets = async () => {
-    const ticket = await getTicketClass();
-    if (ticket.ticketClass) {
-        ticket.ticketClass.forEach(t => {
-            const option = document.createElement('option');
-            option.value = t.class;
-            option.textContent = t.class;
-            ticketEl.appendChild(option);
-        })
-    }
-};
-
 if (editAddPassengerBtn) {
     editAddPassengerBtn.addEventListener('click', () => {
         showEditError('');
         addPassengerRow();
     });
 }
+
+const getTicketClass = async() => {
+        try {
+            const response = await fetch('/api/ticketclass');
+            if(!response.ok){
+                  return "Unable to load data, try again later";
+            }
+            return await response.json();
+        } catch (error) {
+            console.log("An error occured while fetching ticket class", error)
+            return "An error occured";
+        }
+    }
+
+  const renderTickets = async() => {
+        const ticket = await getTicketClass();
+        if(ticket.ticketClass){
+           ticket.ticketClass.forEach( t => {
+             const option =  document.createElement('option');
+             option.value = t.class;
+             option.textContent = t.class;
+             ticketEl.appendChild(option);
+           })
+        }
+    }
 
 const extractQueryParams = (monthEl, yearEl, ticketEl) => {
     const queryParams = {};
@@ -524,15 +522,18 @@ const extractQueryParams = (monthEl, yearEl, ticketEl) => {
 
         return null;
     }
-
-    if (year && month) {
+    
+ 
+      if (year && month) {
         queryParams.year = Number(year);
         queryParams.month = month;
-    }
+      }
 
-    return queryParams;
-};
+      return queryParams;
+    };  
 
+    
+  
 
 await navigateToPage(userPageNumber + 1)
 await renderTickets();

@@ -155,6 +155,29 @@
     width: 100%;
 }
 
+@media (max-width: 768px) {
+    .edit-passenger-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =========================================
+   QUERY FILTER
+========================================= */
+
+.query {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    margin-block: var(--space-lg);
+
+    background-color: var(--clr-surface);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
 
 /* Heading */
 
@@ -252,9 +275,3 @@
 }
 
 
-
-@media (max-width: 768px) {
-    .edit-passenger-row {
-        grid-template-columns: 1fr;
-    }
-}
