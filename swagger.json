@@ -12,6 +12,51 @@
     }
   ],
   "paths": {
+    "/api/trips/{id}/schedules": {
+      "get": {
+        "summary": "Get schedules for a trip by month",
+        "description": "Retrieves schedules associated with a specific trip, optionally filtered by month.",
+        "tags": [
+          "Schedules"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "Unique trip identifier",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "description": "Month number (1-12)",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved schedules"
+          },
+          "400": {
+            "description": "Invalid data format"
+          },
+          "404": {
+            "description": "Trip not found"
+          },
+          "500": {
+            "description": "Failed to fetch schedules"
+          }
+        }
+      }
+    },
     "/api/trips": {
       "get": {
         "summary": "Get paginated, searchable, and filterable railway trips",
@@ -170,85 +215,6 @@
         }
       }
     },
-    "/api/trips/{id}": {
-      "get": {
-        "summary": "Get a railway trip by ID",
-        "tags": [
-          "Trips"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "description": "The unique ID of the trip.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Trip retrieved successfully."
-          },
-          "400": {
-            "description": "Invalid trip ID format."
-          },
-          "404": {
-            "description": "Trip not found."
-          },
-          "500": {
-            "description": "Internal server error."
-          }
-        }
-      }
-    },
-    "/api/trips/{id}/schedules": {
-      "get": {
-        "summary": "Get schedules for a trip by month",
-        "description": "Retrieves schedules associated with a specific trip, optionally filtered by month.",
-        "tags": [
-          "Schedules"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "description": "The unique ID of the trip.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "month",
-            "required": false,
-            "description": "Optional month number (1-12) to filter schedules.",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 12
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successfully retrieved schedules"
-          },
-          "400": {
-            "description": "Invalid data format"
-          },
-          "404": {
-            "description": "Trip not found"
-          },
-          "500": {
-            "description": "Failed to fetch schedules"
-          }
-        }
-      }
-    },
-
     "/api/bookings": {
       "get": {
         "summary": "Retrieve paginated bookings",
@@ -351,7 +317,7 @@
         ],
         "responses": {
           "200": {
-            "description": "A JSON array of the authenticated user's booking objects."
+            "description": "User bookings retrieved successfully."
           },
           "401": {
             "description": "Unauthorized - user must be logged in."
@@ -623,8 +589,14 @@
       }
     }
   },
-  "components": {},
+  "components": {
+    "schemas": {
+      "Trip": {
+        "type": "object",
+        "description": "Railway trip object"
+      }
+    }
+  },
   "tags": []
 }
-}
-}
+

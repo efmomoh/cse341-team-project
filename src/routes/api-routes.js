@@ -3,20 +3,66 @@ import {
     deleteBooking,
     getAllBookings,
     getBookingById,
-    updateBooking
+    updateBooking,
 } from '../controllers/bookings.js';
 import { getMyBookings } from '../controllers/dashboard.js';
 import { scheduleHandler } from '../controllers/schedules.js';
-import { getAllTrips, getTripById } from '../controllers/trips.js';
+import {
+    getAllTrips, getTripById,
+    createTrip,
+    updateTrip,
+    deleteTrip
+} from '../controllers/trips.js';
 import { register, login, logout } from '../controllers/auth.js';
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
-import { updateUserValidationRule,updateUserHandler,deleteUserHandler, getAllUsersHandler, } from '../controllers/user-admin.js';
 import { getAllTicketClasses } from '../controllers/ticket-class.js';
+import {
+    getUsersValidationRule,
+    updateUserValidationRule,
+    updateUserHandler,
+    deleteUserHandler,
+    getAllUsersHandler
+} from '../controllers/user-admin.js';
 
 const router = Router();
 
 /**
  * @openapi
+ * /api/trips/{id}/schedules:
+ *   get:
+ *     summary: Get schedules for a trip by month
+ *     description: Retrieves schedules associated with a specific trip, optionally filtered by month.
+ *     tags:
+ *       - Schedules
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Unique trip identifier
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: month
+ *         required: false
+ *         description: Month number (1-12)
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 12
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved schedules
+ *       404:
+ *         description: Trip not found
+ *       400:
+ *         description: Invalid data format
+ *       500:
+ *         description: Failed to fetch schedules
+ */
+router.get('/api/trips/:id/schedules', scheduleHandler);
+
+/**
+ * @swagger
  * /api/trips:
  *   get:
  *     summary: Get paginated, searchable, and filterable railway trips
@@ -116,6 +162,21 @@ const router = Router();
  */
 router.get('/api/trips', getAllTrips);
 
+// NOTE: ADDED THIS COMMENT TO INDICATE THAT THE FOLLOWING ROUTES ARE FOR TRIP WRITE OPERATIONS AND REQUIRE ADMINISTRATOR ACCESS.
+// THESE ROUTES ARE NOT EXPOSED TO STANDARD USERS AND ARE INTENDED FOR TESTING PURPOSES ONLY.
+// BECAUSE THEY ARE REQUIRED FOR THE TESTING AND WERE NOT INITIALLY ADDED
+
+// Trips write operations - administrator access required
+router.post('/api/trips', requireApiRole('admin'), createTrip);
+
+// NOTE: The following routes are for updating and deleting trips by their unique ID. 
+// They require administrator access and are intended for testing purposes only. Standard users do not have access to these routes.
+router.put('/api/trips/:id', requireApiRole('admin'), updateTrip);
+
+// NOTE: The following route is for deleting a trip by its unique ID.
+// It requires administrator access and is intended for testing purposes only. Standard users do not have access to this route.
+router.delete('/api/trips/:id', requireApiRole('admin'), deleteTrip);
+
 /**
  * @openapi
  * /api/trips/{id}:
@@ -142,40 +203,9 @@ router.get('/api/trips', getAllTrips);
  */
 router.get('/api/trips/:id', getTripById);
 
-/**
- * @openapi
- * /api/trips/{id}/schedules:
- *   get:
- *     summary: Get schedules for a trip (optionally filtered by month)
- *     tags:
- *       - Schedules
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         description: The unique ID of the trip.
- *         schema:
- *           type: string
- *       - in: query
- *         name: month
- *         required: false
- *         description: Optional month number (1-12) to filter schedules.
- *         schema:
- *           type: integer
- *           minimum: 1
- *           maximum: 12
- *     responses:
- *       200:
- *         description: Schedules retrieved successfully.
- *       400:
- *         description: Invalid trip ID or month format.
- *       500:
- *         description: Internal server error.
- */
-router.get('/api/trips/:id/schedules', scheduleHandler);
 
 /**
- * @openapi
+ * @swagger
  * /api/bookings:
  *   get:
  *     summary: Retrieve paginated bookings
@@ -265,12 +295,12 @@ router.get('/api/bookings', requireApiLogin, getAllBookings);
  *         description: Server error while fetching user bookings.
  */
 router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
-
 /**
- * @openapi
+ * @swagger
  * /api/bookings/{id}:
  *   get:
- *     summary: Retrieve a single booking by its confirmation ID
+ *     summary: Retrieve bookings for the authenticated user
+ *     description: Returns all bookings for admin users, or bookings where the signed-in user's email matches a passenger.
  *     tags:
  *       - Bookings
  *     parameters:
@@ -292,67 +322,65 @@ router.get('/api/bookings/mine', requireApiLogin, getMyBookings);
  *       500:
  *         description: Server error while fetching the booking
  */
- router.get('/api/bookings/:id', requireApiLogin, getBookingById);
-
+router.get('/api/bookings/:id', requireApiLogin, getBookingById);
 /**
- * @openapi
- * /api/bookings/{id}
- * *   put:
- *     summary: Update a booking by its confirmation ID
- *     description: Admins can update any booking; standard users can update bookings where their email matches a passenger.
- *     tags:
- *       - Bookings
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         description: The unique booking confirmation ID
- *         schema:
- *           type: string
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               ticketClass:
- *                 type: string
- *                 example: standard
- *               selectedDay:
- *                 type: string
- *                 example: friday
- *               passengers:
- *                 type: array
- *                 items:
- *                   type: object
- *                   properties:
- *                     firstName:
- *                       type: string
- *                     lastName:
- *                       type: string
- *                     email:
- *                       type: string
- *                     phone:
- *                       type: string
- *     responses:
- *       200:
- *         description: Booking updated successfully
- *       400:
- *         description: Invalid booking update payload
- *       401:
- *         description: Authentication required
- *       403:
- *         description: Forbidden - not admin or a passenger on this booking
- *       404:
- *         description: Booking not found
- *       500:
- *         description: Server error while updating the booking
- */
+*  @swagger
+* /api/bookings/{id}:
+*   put:
+*     summary: Update a booking by its confirmation ID
+*     description: Admins can update any booking; standard users can update bookings where their email matches a passenger.
+*     tags:
+*       - Bookings
+*     parameters:
+*       - in: path
+*         name: id
+*         required: true
+*         description: The unique booking confirmation ID
+*         schema:
+*           type: string
+*     requestBody:
+*       required: true
+*       content:
+*         application/json:
+*           schema:
+*             type: object
+*             properties:
+*               ticketClass:
+*                 type: string
+*                 example: standard
+*               selectedDay:
+*                 type: string
+*                 example: friday
+*               passengers:
+*                 type: array
+*                 items:
+*                   type: object
+*                   properties:
+*                     firstName:
+*                       type: string
+*                     lastName:
+*                       type: string
+*                     email:
+*                       type: string
+*                     phone:
+*                       type: string
+*     responses:
+*       200:
+*         description: Booking updated successfully
+*       400:
+*         description: Invalid booking update payload
+*       401:
+*         description: Authentication required
+*       403:
+*         description: Forbidden - not admin or a passenger on this booking
+*       404:
+*         description: Booking not found
+*       500:
+*         description: Server error while updating the booking
+*/
 router.put('/api/bookings/:id', requireApiLogin, updateBooking);
-
-/** 
-* @openapi
+/** @swagger
+ *  /api/bookings/{id}:
  *   delete:
  *     summary: Delete a booking by its confirmation ID
  *     description: Admins can delete any booking; standard users can delete bookings where their email matches a passenger.
@@ -362,7 +390,7 @@ router.put('/api/bookings/:id', requireApiLogin, updateBooking);
  *       - in: path
  *         name: id
  *         required: true
- *         description: The unique booking confirmation ID
+ *         description: The unique booking confirmation ID (e.g., JR00013X35)
  *         schema:
  *           type: string
  *     responses:
@@ -381,11 +409,7 @@ router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
 
 // Authentication API routes
 router.post('/api/auth/register', register);
-
-// Login
 router.post('/api/auth/login', login);
-
-// Logout
 router.post('/api/auth/logout', requireApiLogin, logout);
 
 // Example protected admin API endpoint
@@ -396,90 +420,88 @@ router.get('/api/auth/admin', requireApiRole('admin'), (req, res) => {
     });
 });
 
+
+
 // User admin page routes
 /**
- * @openapi
- * /api/users:
- *   get:
- *     summary: Retrieve paginated users
- *     description: Returns a paginated list of users for admins (or the current user record wrapped in a single-item page for customers).
- *     tags:
- *       - Users
- *     parameters:
- *       - in: query
- *         name: page
- *         schema:
- *           type: integer
- *           minimum: 1
- *           default: 1
- *         description: Page number to retrieve (1-based)
- *       - in: query
- *         name: limit
- *         schema:
- *           type: integer
- *           minimum: 1
- *           maximum: 100
- *           default: 10
- *         description: Number of users per page
- *       - in: query
- *         name: sort
- *         schema:
- *           type: string
- *           enum: [username, name, email, createdAt]
- *           default: username
- *         description: Field to sort users by
- *       - in: query
- *         name: order
- *         schema:
- *           type: string
- *           enum: [asc, desc]
- *           default: asc
- *         description: Sort direction
- *     responses:
- *       200:
- *         description: Paginated list of users and pagination metadata
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 users:
- *                   type: array
- *                   items:
- *                     type: object
- *                 pagination:
- *                   type: object
- *                   properties:
- *                     page:
- *                       type: integer
- *                       example: 1
- *                     limit:
- *                       type: integer
- *                       example: 10
- *                     totalItems:
- *                       type: integer
- *                       example: 25
- *                     totalPages:
- *                       type: integer
- *                       example: 3
- *       400:
- *         description: Invalid query parameters
- *       401:
- *         description: Authentication required
- *       403:
- *         description: Forbidden
- *       500:
- *         description: Internal server error
+- @openapi
+- /api/users:
+-   get:
+-     summary: Get paginated users with optional role filter and keyword search
+-     description: Returns a paginated list of users for admins, or the authenticated customer's record wrapped in pagination metadata.
+-     tags:
+-       - Users
+-     parameters:
+-       - in: query
+-         name: page
+-         required: false
+-         description: Page number to retrieve.
+-         schema:
+-           type: integer
+-           default: 1
+-           minimum: 1
+-       - in: query
+-         name: limit
+-         required: false
+-         description: Maximum number of users per page.
+-         schema:
+-           type: integer
+-           default: 10
+-           minimum: 1
+-           maximum: 100
+-       - in: query
+-         name: sort
+-         required: false
+-         description: Field used to sort results.
+-         schema:
+-           type: string
+-           enum: [username, email, name, createdAt]
+-           default: username
+-       - in: query
+-         name: order
+-         required: false
+-         description: Sort direction.
+-         schema:
+-           type: string
+-           enum: [asc, desc]
+-           default: asc
+-       - in: query
+-         name: role
+-         required: false
+-         description: Filter users by role name.
+-         schema:
+-           type: string
+-           enum: [all, admin, customer]
+-           default: all
+-       - in: query
+-         name: search
+-         required: false
+-         description: Case-insensitive keyword search across name, username, and email (max 100 characters).
+-         schema:
+-           type: string
+-           maxLength: 100
+-     responses:
+-       200:
+-         description: Paginated users list and metadata.
+-       400:
+-         description: Invalid query parameters.
+-       401:
+-         description: Authentication required.
+-       403:
+-         description: Unauthorized access.
+-       500:
+-         description: Internal server error.
  */
-router.get('/api/users',requireApiLogin,getAllUsersHandler);
-// route to getAllTicketClass
-router.get('/api/ticketclass',requireApiLogin,getAllTicketClasses)
+router.get('/api/users', requireApiLogin, getUsersValidationRule, getAllUsersHandler);
 
 // update user
-router.put('/api/users/:id',requireApiLogin,updateUserValidationRule,updateUserHandler);
+router.put('/api/users/:id', requireApiLogin, updateUserValidationRule, updateUserHandler);
 
 // delete user
-router.delete('/api/users/:id',requireApiLogin,deleteUserHandler);
+router.delete('/api/users/:id', requireApiLogin, deleteUserHandler);
+
+// route to getAllTicketClass
+router.get('/api/ticketclass', requireApiLogin, getAllTicketClasses)
+
 
 export default router;
-

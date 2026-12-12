@@ -22,8 +22,6 @@ const VALID_DAYS = [
   'sunday',
 ];
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 const isAdminUser = (user) => user?.role === 'admin';
 
 const normalizeEmail = (email) => {
@@ -46,6 +44,95 @@ const isPassengerOnBooking = (user, booking) => {
 const canManageBooking = (user, booking) => {
   return isAdminUser(user) || isPassengerOnBooking(user, booking);
 };
+
+// I REMOVED THIS commented-out sanitizeBookingUpdatePayload function since it is already defined below.
+
+// const sanitizeBookingUpdatePayload = (body) => {
+//   if (!body || typeof body !== 'object') {
+//     return { error: 'Request body is required.' };
+//   }
+
+//   const updates = {};
+
+//   if (body.ticketClass !== undefined) {
+//     const ticketClass = String(body.ticketClass).trim();
+//     if (!ticketClass) {
+//       return { error: 'Ticket class cannot be empty.' };
+//     }
+//     updates.ticketClass = ticketClass;
+//   }
+
+//   if (body.selectedDay !== undefined) {
+//     const selectedDay = String(body.selectedDay).trim().toLowerCase();
+//     if (!VALID_DAYS.includes(selectedDay)) {
+//       return { error: 'Selected day must be a valid day of the week.' };
+//     }
+//     updates.selectedDay = selectedDay;
+//   }
+
+//   if (body.passengers !== undefined) {
+//     if (!Array.isArray(body.passengers) || body.passengers.length < 1 || body.passengers.length > 8) {
+//       return { error: 'A booking must include between 1 and 8 passengers.' };
+//     }
+
+//     const sanitizedPassengers = [];
+//     for (const passenger of body.passengers) {
+//       const firstName = String(passenger?.firstName || '').trim();
+//       const lastName = String(passenger?.lastName || '').trim();
+//       const email = String(passenger?.email || '').trim();
+//       const phone = String(passenger?.phone || '').trim();
+
+//       if (!firstName || !lastName || !email || !phone) {
+//         return { error: 'Every passenger must include firstName, lastName, email, and phone.' };
+//       }
+
+//       sanitizedPassengers.push({ firstName, lastName, email, phone });
+//     }
+
+//     updates.passengers = sanitizedPassengers;
+//   }
+
+//   if (Object.keys(updates).length === 0) {
+//     return { error: 'Provide at least one editable field: ticketClass, selectedDay, or passengers.' };
+//   }
+
+//   return { updates };
+// };
+
+// I removed this VALID_DAYS constant since it is already defined above.
+
+// const VALID_DAYS = [
+//   'monday',
+//   'tuesday',
+//   'wednesday',
+//   'thursday',
+//   'friday',
+//   'saturday',
+//   'sunday',
+// ];
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// I removed this commented-out version of isAdminUser since it is already defined above.
+// const isAdminUser = (user) => user?.role === 'admin';
+
+// I removed this commented-out version of isPassengerOnBooking since it is already defined above.
+// const isPassengerOnBooking = (user, booking) => {
+//   const userEmail = String(user?.email || '').trim().toLowerCase();
+//   if (!userEmail || !Array.isArray(booking?.passengers)) {
+//     return false;
+//   }
+
+//   return booking.passengers.some(
+//     (passenger) => String(passenger?.email || '').trim().toLowerCase() === userEmail
+//   );
+// };
+
+// I REMOVED this commented-out version of canManageBooking since it is already defined above.
+
+// const canManageBooking = (user, booking) => {
+//   return isAdminUser(user) || isPassengerOnBooking(user, booking);
+// };
 
 const sanitizeBookingUpdatePayload = (body, validTicketClasses = []) => {
   if (!body || typeof body !== 'object') {

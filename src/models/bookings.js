@@ -68,10 +68,10 @@ const getPaginatedBookings = async ({page, limit, sort, order,filter = {}}) => {
 export {
   createBooking,
   deleteBookingById,
-  findBookingsByEmail,
   getAllBookings,
   getBookingById,
   getBookingsByPassengerEmail,
   updateBookingById,
+  findBookingsByEmail,
   getPaginatedBookings
 };
