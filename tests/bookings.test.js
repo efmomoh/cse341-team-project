@@ -1,8 +1,11 @@
 import { describe,expect,test , beforeEach} from "vitest";
 import request from 'supertest';
-import {  createAndLoginAgent} from "./user-admin.test.js";
+import { createAndLoginAgent } from "./user-helper.js";
 import Booking from "../src/models/schemas/bookings.js";
 import app from "../app.js";
+import { randomUUID } from 'node:crypto';
+
+
 
 
 let adminAgent;
@@ -20,6 +23,7 @@ const setupBookingAgents = async()=> {
     });
     unauthorizedUserAgent = unauthenticatedUser.agent;
 
+beforeAll(async () => {
     const admin = await createAndLoginAgent({
         roleName: 'admin',
         username: 'testing_admin',
@@ -37,17 +41,15 @@ const setupBookingAgents = async()=> {
         password: 'worD456'
     });
     userAgent = customer.agent;
+
+});
 }
-
-
-   
-
 const seedBookings = async(count) => {
     const ticketClassSeed = ["premium","first","standard"]
     const seeds = Array.from({length: count},(_, index) => {
         const num = String(index + 1).padStart(2, '0');
         return {
-            id: `HJYUITBNSYI${num}`,
+            id: randomUUID(),
             tripId:'alpine-panorama',
             scheduleId: index + 1,
             ticketClass : ticketClassSeed[ index % ticketClassSeed.length ],
@@ -155,7 +157,7 @@ describe('POST /trips/book', () => {
             /^\/trips\/confirmation\//
         );
 
-        let confirmationCode = response.headers.location.split('/').pop();
+        const confirmationCode = response.headers.location.split('/').pop();
 
         expect(confirmationCode).toBeTruthy();
 

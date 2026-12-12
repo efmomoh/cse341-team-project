@@ -30,7 +30,7 @@ const connectToDb = async (options = {}) => {
 
   try {
     await connectingPromise;
-    console.log('Connected to MongoDB Atlas.');
+    console.log(`Connected to MongoDB ${databaseName}`);
     return mongoose.connection.db;
   } finally {
     connectingPromise = null;
